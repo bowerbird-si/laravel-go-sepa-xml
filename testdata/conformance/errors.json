@@ -1,0 +1,140 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "digitick/sepa-xml": "3.2.0"
+        }
+    },
+    "group": "errors",
+    "cases": [
+        {
+            "id": "error-invalid-message-format",
+            "out": {
+                "ok": false,
+                "error_class": "InvalidArgumentException",
+                "error_message": "Invalid message name \"invalid-format\""
+            }
+        },
+        {
+            "id": "error-invalid-payment-method",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidArgumentException",
+                "error_message": "Invalid Payment Method: WIRE, must be one of TRF"
+            }
+        },
+        {
+            "id": "error-invalid-local-instrument-code",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidArgumentException",
+                "error_message": "Invalid Local Instrument Code: SEPA"
+            }
+        },
+        {
+            "id": "error-invalid-instruction-priority",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidArgumentException",
+                "error_message": "Invalid Instruction Priority: URGENT"
+            }
+        },
+        {
+            "id": "error-invalid-tx-service-level",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidArgumentException",
+                "error_message": "Invalid Local Instrument Code: URGP"
+            }
+        },
+        {
+            "id": "error-empty-transfer-file",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidTransferFileConfiguration",
+                "error_message": "No PaymentInformation available, add a PaymentInformation via addPaymentInformation()"
+            }
+        },
+        {
+            "id": "error-sct-empty-payment-block",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidTransferFileConfiguration",
+                "error_message": "PaymentInformation must at least contain one payment"
+            }
+        },
+        {
+            "id": "error-sct-wrong-transfer-type",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidTransferTypeException",
+                "error_message": "Transfers must be of type CustomerCreditTransferInformation instead of: Digitick\\Sepa\\TransferInformation\\CustomerDirectDebitTransferInformation"
+            }
+        },
+        {
+            "id": "error-sdd-missing-sequence-type",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidTransferFileConfiguration",
+                "error_message": "Payment must contain a SequenceType"
+            }
+        },
+        {
+            "id": "error-sdd-missing-creditor-id",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidTransferFileConfiguration",
+                "error_message": "Payment must contain a CreditorSchemeId"
+            }
+        },
+        {
+            "id": "error-sdd-missing-mandate-sign-date",
+            "out": {
+                "ok": false,
+                "error_class": "Error",
+                "error_message": "Call to a member function format() on null"
+            }
+        },
+        {
+            "id": "error-facade-duplicate-payment",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidArgumentException",
+                "error_message": "Payment with the name batch1 already exists"
+            }
+        },
+        {
+            "id": "error-facade-unknown-payment",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidArgumentException",
+                "error_message": "Payment with the name missing does not exists, create one first with addPaymentInfo"
+            }
+        },
+        {
+            "id": "error-facade-mutate-after-finalize",
+            "out": {
+                "ok": false,
+                "error_class": "LogicException",
+                "error_message": "Cannot modify a facade after asXML() or asDOC() has been called; create a new facade instead."
+            }
+        },
+        {
+            "id": "error-facade-invalid-due-date",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidArgumentException",
+                "error_message": "Invalid due date"
+            }
+        },
+        {
+            "id": "error-xsd-missing-file",
+            "out": {
+                "ok": false,
+                "error_class": "Digitick\\Sepa\\Exception\\InvalidArgumentException",
+                "error_message": "XSD file \"/nonexistent/sepa-schema.xsd\" does not exist."
+            }
+        }
+    ]
+}

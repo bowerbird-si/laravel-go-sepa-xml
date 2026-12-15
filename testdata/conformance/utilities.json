@@ -1,0 +1,183 @@
+{
+    "generated_by": {
+        "generator": "conformance/php/generate.php",
+        "php": "8.5.12",
+        "packages": {
+            "digitick/sepa-xml": "3.2.0"
+        }
+    },
+    "group": "utilities",
+    "cases": [
+        {
+            "id": "format-parse-pain00100109",
+            "out": {
+                "ok": true,
+                "result": {
+                    "message_name": "pain.001.001.09",
+                    "type": "pain",
+                    "sub_type": 1,
+                    "variant": 1,
+                    "version": 9,
+                    "is_credit_transfer": true,
+                    "is_direct_debit": false,
+                    "is_supported": true,
+                    "has_bundled_schema": true
+                }
+            }
+        },
+        {
+            "id": "format-parse-pain00800302",
+            "out": {
+                "ok": true,
+                "result": {
+                    "message_name": "pain.008.003.02",
+                    "type": "pain",
+                    "sub_type": 8,
+                    "variant": 3,
+                    "version": 2,
+                    "is_credit_transfer": false,
+                    "is_direct_debit": true,
+                    "is_supported": true,
+                    "has_bundled_schema": true
+                }
+            }
+        },
+        {
+            "id": "format-parse-uppercase-case-insensitive",
+            "out": {
+                "ok": true,
+                "result": {
+                    "message_name": "PAIN.001.001.09",
+                    "type": "PAIN",
+                    "sub_type": 1,
+                    "variant": 1,
+                    "version": 9,
+                    "is_credit_transfer": false,
+                    "is_direct_debit": false,
+                    "is_supported": false,
+                    "has_bundled_schema": true
+                }
+            }
+        },
+        {
+            "id": "format-parse-unsupported-wellformed",
+            "out": {
+                "ok": true,
+                "result": {
+                    "message_name": "pain.001.001.99",
+                    "type": "pain",
+                    "sub_type": 1,
+                    "variant": 1,
+                    "version": 99,
+                    "is_credit_transfer": true,
+                    "is_direct_debit": false,
+                    "is_supported": false,
+                    "has_bundled_schema": false
+                }
+            }
+        },
+        {
+            "id": "format-supported-list",
+            "out": {
+                "ok": true,
+                "result": {
+                    "supported": [
+                        "pain.001.001.03",
+                        "pain.001.001.04",
+                        "pain.001.001.05",
+                        "pain.001.001.06",
+                        "pain.001.001.07",
+                        "pain.001.001.08",
+                        "pain.001.001.09",
+                        "pain.001.001.10",
+                        "pain.001.001.12",
+                        "pain.001.002.03",
+                        "pain.001.003.03",
+                        "pain.008.001.02",
+                        "pain.008.001.03",
+                        "pain.008.001.04",
+                        "pain.008.001.05",
+                        "pain.008.001.06",
+                        "pain.008.001.07",
+                        "pain.008.001.08",
+                        "pain.008.001.09",
+                        "pain.008.001.10",
+                        "pain.008.001.11",
+                        "pain.008.002.02",
+                        "pain.008.003.02"
+                    ],
+                    "defaults": {
+                        "SCT": "pain.001.001.09",
+                        "SDD": "pain.008.001.09"
+                    }
+                }
+            }
+        },
+        {
+            "id": "amount-format-boundaries",
+            "out": {
+                "ok": true,
+                "result": {
+                    "0": "0.00",
+                    "1": "0.01",
+                    "10": "0.10",
+                    "99": "0.99",
+                    "100": "1.00",
+                    "12345": "123.45",
+                    "100000": "1000.00",
+                    "99999999999": "999999999.99"
+                }
+            }
+        },
+        {
+            "id": "sanitize-basic-latin-preserved",
+            "out": {
+                "ok": true,
+                "result": "AZaz09 / - ? : ( ) . , ' +"
+            }
+        },
+        {
+            "id": "sanitize-german-umlauts-and-eszett",
+            "out": {
+                "ok": true,
+                "result": "Aepfel Oel Ueber Baeckerei Groesse Strasse"
+            }
+        },
+        {
+            "id": "sanitize-common-european-diacritics",
+            "out": {
+                "ok": true,
+                "result": "Cafe Elodie Facade Nino Angstroem"
+            }
+        },
+        {
+            "id": "sanitize-disallowed-symbols-to-space",
+            "out": {
+                "ok": true,
+                "result": "Hello World 100         "
+            }
+        },
+        {
+            "id": "sanitize-custom-and-disabled-and-reset",
+            "out": {
+                "ok": true,
+                "result": {
+                    "default": "Cafe  1",
+                    "custom": "CAFé #1",
+                    "disabled": "Café #1",
+                    "reset": "Cafe  1"
+                }
+            }
+        },
+        {
+            "id": "group-header-test-flag-metadata",
+            "out": {
+                "ok": true,
+                "result": {
+                    "default_is_test": false,
+                    "explicit_true_is_test": true
+                }
+            }
+        }
+    ]
+}

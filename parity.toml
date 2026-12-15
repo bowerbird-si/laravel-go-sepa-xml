@@ -1,0 +1,246 @@
+# The PHP parity contract for this port. Format: the kit's parity/README.md.
+# Validate with `scripts/kit parity validate`; the README's parity table is generated from it.
+schema = 1
+
+[upstream]
+package = "digitick/sepa-xml"
+version = "3.2.0"
+commit = "1b876013bee9c49d9d9e61e6d17e195898a12037"     # the full commit SHA of that release
+license = "LGPL-3.0-or-later"
+url = "https://github.com/php-sepa-xml/php-sepa-xml"
+
+[fixtures]
+# The fixtures come from their owner, another port of the same package. `scripts/kit parity sync`
+# copies them into `path` and copies the owner's count here; the owner's ability ids are shared.
+count = 85
+source = "github.com/bowerbird-si/laravel-rust-sepa-xml@91e854b0c022b6e04e9e545fd6ab2a16d4c7fc32:conformance/fixtures"
+path = "testdata/conformance"
+
+[parity]
+level = "partial"
+verified = 2026-12-15
+
+# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
+# row's status and tests for this port; the ids stay the owner's.
+
+[[ability]]
+id = "format.parse"
+upstream = "Parse and validate ISO 20022 message format identifiers (type, subtype, variant, version)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.credit-transfer-versions"
+upstream = "Generate ISO 20022 pain.001 XML across all 11 supported credit transfer versions (default pain.001.001.09)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.direct-debit-versions"
+upstream = "Generate ISO 20022 pain.008 XML across all 12 supported direct debit versions (default pain.008.001.09)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "format.schema-location"
+upstream = "Toggle xsi:schemaLocation attribute on the root Document element"
+status = "planned"
+core = false
+
+[[ability]]
+id = "group-header.core"
+upstream = "ISO 20022 GrpHdr with MsgId, CreDtTm (RFC 3339 default and custom format), NbOfTxs, CtrlSum, and InitgPty/Nm"
+status = "planned"
+core = true
+
+[[ability]]
+id = "group-header.initiating-party-id"
+upstream = "ISO 20022 GrpHdr/InitgPty/Id/OrgId/Othr with Id, SchmeNm, and Issr"
+status = "planned"
+core = false
+
+[[ability]]
+id = "group-header.omit-control-sum"
+upstream = "Bank-profile option to omit CtrlSum inside GrpHdr while preserving PmtInf/CtrlSum"
+status = "planned"
+core = false
+
+[[ability]]
+id = "group-header.test-flag"
+upstream = "Test-message boolean metadata flag on group header (not emitted in XML)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "payment-info.core"
+upstream = "ISO 20022 PmtInf block with PmtInfId, PmtMtd (TRF/DD), NbOfTxs, CtrlSum, SvcLvl SEPA, ChrgBr SLEV, and multi-block aggregation"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payment-info.batch-booking"
+upstream = "Optional PmtInf/BtchBookg boolean flag (omitted when unset)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payment-info.execution-and-collection-date"
+upstream = "PmtInf/ReqdExctnDt (ISODate vs Dt wrapper for pain.001.001.08+) and PmtInf/ReqdColltnDt"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payment-info.instruction-priority"
+upstream = "Optional PmtInf/PmtTpInf/InstrPrty (NORM or HIGH, variant 1 only)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "payment-info.local-instrument"
+upstream = "PmtInf/PmtTpInf/LclInstrm with Cd (CORE, B2B, COR1; default CORE for direct debit) or Prtry"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payment-info.category-purpose"
+upstream = "Optional PmtInf/PmtTpInf/CtgyPurp/Cd on credit transfer payment blocks"
+status = "planned"
+core = false
+
+[[ability]]
+id = "payment-info.origin-party-id"
+upstream = "Optional Dbtr/Id/OrgId/Othr with Id and SchmeNm/Cd on credit transfer payment blocks"
+status = "planned"
+core = false
+
+[[ability]]
+id = "payment-info.origin-account-currency"
+upstream = "DbtrAcct/Ccy currency code on credit transfer payment blocks (default EUR)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "payment-info.creditor-postal-address"
+upstream = "Optional Cdtr/PstlAdr structured postal address on direct debit payment blocks"
+status = "planned"
+core = false
+
+[[ability]]
+id = "payment-info.sequence-type"
+upstream = "Required PmtInf/PmtTpInf/SeqTp (FRST, RCUR, OOFF, FNAL) on direct debit payment blocks"
+status = "planned"
+core = true
+
+[[ability]]
+id = "payment-info.creditor-scheme-id"
+upstream = "Required PmtInf/CdtrSchmeId/Id/PrvtId/Othr with SEPA proprietary scheme on direct debit payment blocks"
+status = "planned"
+core = true
+
+[[ability]]
+id = "agent.bic-and-bicfi"
+upstream = "Version-gated FinInstnId/BIC vs FinInstnId/BICFI across all credit transfer and direct debit schemas"
+status = "planned"
+core = true
+
+[[ability]]
+id = "agent.bic-optional"
+upstream = "IBAN-only flows without BIC: default Othr/Id=NOTPROVIDED fallback or opt-in omission of DbtrAgt/CdtrAgt"
+status = "planned"
+core = true
+
+[[ability]]
+id = "credit-transfer.transaction"
+upstream = "ISO 20022 CdtTrfTxInf with PmtId (InstrId, EndToEndId, version-gated UETR), Amt/InstdAmt, CdtrAgt, Cdtr, and CdtrAcct"
+status = "planned"
+core = true
+
+[[ability]]
+id = "credit-transfer.tx-payment-type"
+upstream = "Optional transaction-level CdtTrfTxInf/PmtTpInf (SvcLvl, LclInstrm, CtgyPurp)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "credit-transfer.purpose-code"
+upstream = "Optional transaction-level CdtTrfTxInf/Purp/Cd external purpose code"
+status = "planned"
+core = false
+
+[[ability]]
+id = "credit-transfer.postal-address"
+upstream = "Optional CdtTrfTxInf/Cdtr/PstlAdr (structured fields, version-gated Flr for v9+, Ctry, and AdrLine)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "direct-debit.transaction"
+upstream = "ISO 20022 DrctDbtTxInf with PmtId (InstrId, EndToEndId, version-gated UETR), InstdAmt, DrctDbtTx/MndtRltdInf (MndtId, DtOfSgntr), DbtrAgt, Dbtr, and DbtrAcct"
+status = "planned"
+core = true
+
+[[ability]]
+id = "direct-debit.postal-address"
+upstream = "Optional DrctDbtTxInf/Dbtr/PstlAdr (structured fields, version-gated Flr for v8+, Ctry, and AdrLine)"
+status = "planned"
+core = false
+
+[[ability]]
+id = "direct-debit.ultimate-debtor"
+upstream = "Optional DrctDbtTxInf/UltmtDbtr/Nm on direct debit transactions"
+status = "planned"
+core = false
+
+[[ability]]
+id = "direct-debit.amendments"
+upstream = "Direct debit mandate amendments (AmdmntInd=true, AmdmntInfDtls with OrgnlMndtId and OrgnlDbtrAcct/OrgnlDbtrAgt SMNDA)"
+status = "planned"
+core = true
+
+[[ability]]
+id = "remittance.unstructured"
+upstream = "Unstructured remittance information RmtInf/Ustrd on credit transfer and direct debit transactions"
+status = "planned"
+core = true
+
+[[ability]]
+id = "remittance.structured-scor"
+upstream = "Structured creditor reference RmtInf/Strd/CdtrRefInf (SCOR, optional Issr, Ref) taking precedence over Ustrd"
+status = "planned"
+core = true
+
+[[ability]]
+id = "value.amount"
+upstream = "Integer minor-unit (cent) amounts and control sums formatted locale-independently as 0.00"
+status = "planned"
+core = true
+
+[[ability]]
+id = "sanitization.default"
+upstream = "Default EPC217-08 SEPA Basic Latin character-set sanitisation for payment text fields"
+status = "planned"
+core = true
+
+[[ability]]
+id = "sanitization.custom"
+upstream = "Custom, disabled (pass-through), and resettable text sanitiser strategies with unconditional XML escaping"
+status = "planned"
+core = false
+
+[[ability]]
+id = "builder.convenience-api"
+upstream = "Single-shot high-level credit transfer and direct debit builders with named payment blocks, defaults, idempotent rendering, and post-render immutability"
+status = "planned"
+core = true
+
+[[ability]]
+id = "validation.transfer-file"
+upstream = "Structural pre-render validation of payment blocks, transaction types, sequence types, creditor IDs, and mandates"
+status = "planned"
+core = true
+
+[[ability]]
+id = "validation.xsd"
+upstream = "ISO 20022 schema validity checking returning boolean status and structured error list"
+status = "planned"
+core = false

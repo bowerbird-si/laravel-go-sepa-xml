@@ -1,0 +1,11 @@
+laravel-go-sepa-xml
+Copyright (c) 2026 Bowerbird SI. MIT License (see LICENSE).
+
+This software reproduces the behaviour of the following project. It is an independent implementation,
+written from public specifications and from the observed behaviour of that project, and contains no code
+from it.
+
+--------------------------------------------------------------------------------
+digitick/sepa-xml 3.2.0
+https://github.com/php-sepa-xml/php-sepa-xml
+Licence: LGPL-3.0-or-later
