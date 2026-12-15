@@ -6,6 +6,8 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-15
+
 ### Added
 
 - Independent Go implementation (`package sepaxml`, Go standard library only) of ISO 20022 SEPA XML credit transfer (`pain.001`, 11 formats, default `pain.001.001.09`) and direct debit (`pain.008`, 12 formats, default `pain.008.001.09`) file generation reproducing the public behaviour of `digitick/sepa-xml` 3.2.0.
