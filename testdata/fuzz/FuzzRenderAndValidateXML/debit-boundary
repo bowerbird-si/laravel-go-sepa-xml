@@ -1,0 +1,4 @@
+go test fuzz v1
+string("Placeholder & Co\r\n")
+int64(99999999999)
+bool(true)

@@ -1,0 +1,102 @@
+tagline = "Independent Go implementation of the behaviour of digitick/sepa-xml for ISO 20022 SEPA XML payment files."
+lead = "Generate ISO 20022 pain.001 credit transfer and pain.008 direct debit XML files in pure Go with zero core dependencies, built-in ISO 20022 and strict EPC validation, and a Laravel for Go adapter."
+install = "go get github.com/bowerbird-si/laravel-go-sepa-xml"
+
+[[feature]]
+title = "All 23 ISO 20022 formats"
+text = "Generates 11 pain.001 credit transfer and 12 pain.008 direct debit schemas with automatic version-gated BIC/BICFI, ReqdExctnDt, UETR, and postal address rules."
+
+[[feature]]
+title = "Exact integer money"
+text = "Represents amounts in int64 minor units (cents) with positive SEPA range checks and overflow-checked control sums, avoiding floating-point rounding."
+
+[[feature]]
+title = "EPC217-08 sanitisation"
+text = "Transliterates European Latin text to the SEPA Basic Latin set by default, with per-builder custom or disabled strategies and unconditional XML escaping."
+
+[[feature]]
+title = "Atomic convenience builders"
+text = "Named payment batches finalize atomically with idempotent XML caching, preventing duplicate PmtInf blocks after a failed render attempt."
+
+[[feature]]
+title = "Built-in ISO and EPC validation"
+text = "Validates rendered XML against all 23 supported schemas and optional strict EPC rules in pure Go with no C libxml2 dependency."
+
+[[feature]]
+title = "Laravel for Go adapter"
+text = "Register laravelsepaxml.Package for shared format, bank-profile, and initiating-party defaults plus hardened application/xml download responses."
+
+[[example]]
+title = "Credit transfer builder"
+lang = "go"
+code = '''
+dueDate, err := sepaxml.ParseDate("2026-06-20")
+if err != nil {
+	return "", err
+}
+builder := sepaxml.NewCreditTransferBuilder(sepaxml.GroupHeader{
+	MessageID:           "MSG-1",
+	InitiatingPartyName: "Example Corp",
+})
+_ = builder.AddPayment("expenses", sepaxml.CreditTransferPayment{
+	PaymentInfo: sepaxml.PaymentInfo{
+		ID:      "PMT-1",
+		DueDate: dueDate,
+		Origin:  sepaxml.Party{Name: "Example Corp", IBAN: "BE00000000000000"},
+	},
+})
+_ = builder.AddTransaction("expenses", sepaxml.CreditTransferTransaction{
+	Transaction: sepaxml.Transaction{
+		Counterparty: sepaxml.Party{Name: "Example Supplier", IBAN: "BE00000000000001"},
+		AmountCents:  1250,
+	},
+})
+xmlOutput, err := builder.RenderXML()
+'''
+
+[[example]]
+title = "Direct debit with amendment"
+lang = "go"
+code = '''
+collectionDate, _ := sepaxml.ParseDate("2026-06-25")
+signDate, _ := sepaxml.ParseDate("2026-01-15")
+builder := sepaxml.NewDirectDebitBuilder(sepaxml.GroupHeader{
+	MessageID:           "MSG-SDD-1",
+	InitiatingPartyName: "Example Corp",
+})
+_ = builder.AddPayment("subscriptions", sepaxml.DirectDebitPayment{
+	PaymentInfo: sepaxml.PaymentInfo{
+		ID:      "PMT-SUB-1",
+		DueDate: collectionDate,
+		Origin:  sepaxml.Party{Name: "Example Corp", IBAN: "BE00000000000000", BIC: sepaxml.String("TESTBEB0XXX")},
+	},
+	SequenceType: sepaxml.RCUR,
+	CreditorID:   "BE00ZZZ0000000001",
+})
+_ = builder.AddTransaction("subscriptions", sepaxml.DirectDebitTransaction{
+	Transaction: sepaxml.Transaction{
+		AmountCents:  3000,
+		Counterparty: sepaxml.Party{Name: "Jane Van Placeholder", IBAN: "BE00000000000001", BIC: sepaxml.String("TESTBEB0")},
+	},
+	MandateID:            "MNDT-NEW-1",
+	MandateSignDate:      signDate,
+	OriginalMandateID:    "MNDT-OLD-1",
+	AmendedDebtorAccount: true,
+})
+xmlOutput, err := builder.RenderXML()
+'''
+
+[[example]]
+title = "Laravel for Go setup"
+lang = "go"
+code = '''
+app, err := laravel.New(laravel.Options{
+	Packages: []laravel.Package{
+		laravelsepaxml.New(laravelsepaxml.Config{
+			CreditTransferFormat: sepaxml.Pain00100109(),
+			DirectDebitFormat:    sepaxml.Pain00800109(),
+			InitiatingPartyName:  "Example Corp",
+		}),
+	},
+})
+'''

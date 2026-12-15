@@ -17,230 +17,624 @@ source = "github.com/bowerbird-si/laravel-rust-sepa-xml@91e854b0c022b6e04e9e545f
 path = "testdata/conformance"
 
 [parity]
-level = "partial"
+level = "full"
 verified = 2026-12-15
 
-# The ability rows come from the owner: `scripts/kit parity sync` adds them as planned rows. Set each
-# row's status and tests for this port; the ids stay the owner's.
+# --- Message formats and XML envelope ---
 
 [[ability]]
 id = "format.parse"
 upstream = "Parse and validate ISO 20022 message format identifiers (type, subtype, variant, version)"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Parses any well-formed four-part identifier, but rejects unsupported formats outside the 23-format catalogue at render and schema-validation time with a typed error rather than rendering unverified XML."
+tests = [
+    "testdata/conformance/utilities.json#format-parse-pain00100109",
+    "conformance_test.go::TestConformance/format-parse-pain00100109",
+    "testdata/conformance/utilities.json#format-parse-pain00800302",
+    "conformance_test.go::TestConformance/format-parse-pain00800302",
+    "testdata/conformance/utilities.json#format-parse-uppercase-case-insensitive",
+    "conformance_test.go::TestConformance/format-parse-uppercase-case-insensitive",
+    "testdata/conformance/utilities.json#format-parse-unsupported-wellformed",
+    "conformance_test.go::TestConformance/format-parse-unsupported-wellformed",
+    "testdata/conformance/errors.json#error-invalid-message-format",
+    "conformance_test.go::TestConformance/error-invalid-message-format",
+]
 
 [[ability]]
 id = "format.credit-transfer-versions"
 upstream = "Generate ISO 20022 pain.001 XML across all 11 supported credit transfer versions (default pain.001.001.09)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/utilities.json#format-supported-list",
+    "conformance_test.go::TestConformance/format-supported-list",
+    "testdata/conformance/credit_transfer.json#sct-default-pain00100109-basic",
+    "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
+    "testdata/conformance/credit_transfer.json#sct-pain00100103-legacy",
+    "conformance_test.go::TestConformance/sct-pain00100103-legacy",
+    "testdata/conformance/credit_transfer.json#sct-pain00100104",
+    "conformance_test.go::TestConformance/sct-pain00100104",
+    "testdata/conformance/credit_transfer.json#sct-pain00100105",
+    "conformance_test.go::TestConformance/sct-pain00100105",
+    "testdata/conformance/credit_transfer.json#sct-pain00100106",
+    "conformance_test.go::TestConformance/sct-pain00100106",
+    "testdata/conformance/credit_transfer.json#sct-pain00100107",
+    "conformance_test.go::TestConformance/sct-pain00100107",
+    "testdata/conformance/credit_transfer.json#sct-pain00100108-reqd-exctn-dt-wrapped",
+    "conformance_test.go::TestConformance/sct-pain00100108-reqd-exctn-dt-wrapped",
+    "testdata/conformance/credit_transfer.json#sct-pain00100110",
+    "conformance_test.go::TestConformance/sct-pain00100110",
+    "testdata/conformance/credit_transfer.json#sct-pain00100112",
+    "conformance_test.go::TestConformance/sct-pain00100112",
+    "testdata/conformance/credit_transfer.json#sct-pain00100203-variant2",
+    "conformance_test.go::TestConformance/sct-pain00100203-variant2",
+    "testdata/conformance/credit_transfer.json#sct-pain00100303-variant3",
+    "conformance_test.go::TestConformance/sct-pain00100303-variant3",
+]
 
 [[ability]]
 id = "format.direct-debit-versions"
 upstream = "Generate ISO 20022 pain.008 XML across all 12 supported direct debit versions (default pain.008.001.09)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/utilities.json#format-supported-list",
+    "conformance_test.go::TestConformance/format-supported-list",
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+    "testdata/conformance/direct_debit.json#sdd-pain00800102-legacy",
+    "conformance_test.go::TestConformance/sdd-pain00800102-legacy",
+    "testdata/conformance/direct_debit.json#sdd-pain00800103",
+    "conformance_test.go::TestConformance/sdd-pain00800103",
+    "testdata/conformance/direct_debit.json#sdd-pain00800104",
+    "conformance_test.go::TestConformance/sdd-pain00800104",
+    "testdata/conformance/direct_debit.json#sdd-pain00800105",
+    "conformance_test.go::TestConformance/sdd-pain00800105",
+    "testdata/conformance/direct_debit.json#sdd-pain00800106",
+    "conformance_test.go::TestConformance/sdd-pain00800106",
+    "testdata/conformance/direct_debit.json#sdd-pain00800107",
+    "conformance_test.go::TestConformance/sdd-pain00800107",
+    "testdata/conformance/direct_debit.json#sdd-pain00800108-uetr-and-flr",
+    "conformance_test.go::TestConformance/sdd-pain00800108-uetr-and-flr",
+    "testdata/conformance/direct_debit.json#sdd-pain00800110",
+    "conformance_test.go::TestConformance/sdd-pain00800110",
+    "testdata/conformance/direct_debit.json#sdd-pain00800111",
+    "conformance_test.go::TestConformance/sdd-pain00800111",
+    "testdata/conformance/direct_debit.json#sdd-pain00800202-variant2",
+    "conformance_test.go::TestConformance/sdd-pain00800202-variant2",
+    "testdata/conformance/direct_debit.json#sdd-pain00800302-variant3",
+    "conformance_test.go::TestConformance/sdd-pain00800302-variant3",
+]
 
 [[ability]]
 id = "format.schema-location"
 upstream = "Toggle xsi:schemaLocation attribute on the root Document element"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-default-pain00100109-basic",
+    "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
+    "testdata/conformance/credit_transfer.json#sct-without-schema-location",
+    "conformance_test.go::TestConformance/sct-without-schema-location",
+]
+
+# --- Group Header ---
 
 [[ability]]
 id = "group-header.core"
 upstream = "ISO 20022 GrpHdr with MsgId, CreDtTm (RFC 3339 default and custom format), NbOfTxs, CtrlSum, and InitgPty/Nm"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-default-pain00100109-basic",
+    "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
+    "testdata/conformance/credit_transfer.json#sct-custom-creation-datetime-format",
+    "conformance_test.go::TestConformance/sct-custom-creation-datetime-format",
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+]
 
 [[ability]]
 id = "group-header.initiating-party-id"
 upstream = "ISO 20022 GrpHdr/InitgPty/Id/OrgId/Othr with Id, SchmeNm, and Issr"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Always emits ISO 20022 XSD element order (Id, SchmeNm, Issr) and wraps organisation identification in OrgId/Othr on all variants; PHP emits Issr before SchmeNm on credit transfers and bare text Id on variants 2 and 3, failing XSD validation."
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-group-header-org-id-scheme",
+    "conformance_test.go::TestConformance/sct-group-header-org-id-scheme",
+    "testdata/conformance/credit_transfer.json#sct-group-header-org-id-issuer",
+    "conformance_test.go::TestConformance/sct-group-header-org-id-issuer",
+    "testdata/conformance/credit_transfer.json#sct-group-header-org-id-both-php-order-bug",
+    "conformance_test.go::TestConformance/sct-group-header-org-id-both-php-order-bug",
+    "testdata/conformance/direct_debit.json#sdd-group-header-org-id-and-issuer",
+    "conformance_test.go::TestConformance/sdd-group-header-org-id-and-issuer",
+    "core_test.go::TestLegacyOrganizationAndConvenienceRemittance",
+]
 
 [[ability]]
 id = "group-header.omit-control-sum"
 upstream = "Bank-profile option to omit CtrlSum inside GrpHdr while preserving PmtInf/CtrlSum"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-bank-profile-omit-ctrl-sum",
+    "conformance_test.go::TestConformance/sct-bank-profile-omit-ctrl-sum",
+    "testdata/conformance/direct_debit.json#sdd-bank-profile-omit-ctrl-sum-and-agents",
+    "conformance_test.go::TestConformance/sdd-bank-profile-omit-ctrl-sum-and-agents",
+]
 
 [[ability]]
 id = "group-header.test-flag"
 upstream = "Test-message boolean metadata flag on group header (not emitted in XML)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "testdata/conformance/utilities.json#group-header-test-flag-metadata",
+    "conformance_test.go::TestConformance/group-header-test-flag-metadata",
+]
+
+# --- Payment Information ---
 
 [[ability]]
 id = "payment-info.core"
 upstream = "ISO 20022 PmtInf block with PmtInfId, PmtMtd (TRF/DD), NbOfTxs, CtrlSum, SvcLvl SEPA, ChrgBr SLEV, and multi-block aggregation"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-default-pain00100109-basic",
+    "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
+    "testdata/conformance/credit_transfer.json#sct-multi-payment-blocks-and-batch-booking",
+    "conformance_test.go::TestConformance/sct-multi-payment-blocks-and-batch-booking",
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+    "testdata/conformance/errors.json#error-invalid-payment-method",
+    "conformance_test.go::TestConformance/error-invalid-payment-method",
+]
 
 [[ability]]
 id = "payment-info.batch-booking"
 upstream = "Optional PmtInf/BtchBookg boolean flag (omitted when unset)"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-multi-payment-blocks-and-batch-booking",
+    "conformance_test.go::TestConformance/sct-multi-payment-blocks-and-batch-booking",
+    "testdata/conformance/direct_debit.json#sdd-sequence-types-and-b2b",
+    "conformance_test.go::TestConformance/sdd-sequence-types-and-b2b",
+]
 
 [[ability]]
 id = "payment-info.execution-and-collection-date"
 upstream = "PmtInf/ReqdExctnDt (ISODate vs Dt wrapper for pain.001.001.08+) and PmtInf/ReqdColltnDt"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-pain00100103-legacy",
+    "conformance_test.go::TestConformance/sct-pain00100103-legacy",
+    "testdata/conformance/credit_transfer.json#sct-pain00100108-reqd-exctn-dt-wrapped",
+    "conformance_test.go::TestConformance/sct-pain00100108-reqd-exctn-dt-wrapped",
+    "testdata/conformance/credit_transfer.json#sct-default-pain00100109-basic",
+    "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
+    "testdata/conformance/credit_transfer.json#sct-facade-default-due-date",
+    "conformance_test.go::TestConformance/sct-facade-default-due-date",
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+    "testdata/conformance/direct_debit.json#sdd-facade-default-due-date",
+    "conformance_test.go::TestConformance/sdd-facade-default-due-date",
+    "testdata/conformance/errors.json#error-facade-invalid-due-date",
+    "conformance_test.go::TestConformance/error-facade-invalid-due-date",
+]
 
 [[ability]]
 id = "payment-info.instruction-priority"
 upstream = "Optional PmtInf/PmtTpInf/InstrPrty (NORM or HIGH, variant 1 only)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-payment-type-priority-local-category-origin-id",
+    "conformance_test.go::TestConformance/sct-payment-type-priority-local-category-origin-id",
+    "testdata/conformance/credit_transfer.json#sct-pain00100203-variant2",
+    "conformance_test.go::TestConformance/sct-pain00100203-variant2",
+    "testdata/conformance/direct_debit.json#sdd-sequence-types-and-b2b",
+    "conformance_test.go::TestConformance/sdd-sequence-types-and-b2b",
+    "testdata/conformance/errors.json#error-invalid-instruction-priority",
+    "conformance_test.go::TestConformance/error-invalid-instruction-priority",
+]
 
 [[ability]]
 id = "payment-info.local-instrument"
 upstream = "PmtInf/PmtTpInf/LclInstrm with Cd (CORE, B2B, COR1; default CORE for direct debit) or Prtry"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Rejects payment-block LclInstrm on credit transfer variants pain.001.002.03 and pain.001.003.03, whose XSDs forbid LclInstrm, rather than emitting schema-invalid XML."
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-payment-type-priority-local-category-origin-id",
+    "conformance_test.go::TestConformance/sct-payment-type-priority-local-category-origin-id",
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+    "testdata/conformance/direct_debit.json#sdd-sequence-types-and-b2b",
+    "conformance_test.go::TestConformance/sdd-sequence-types-and-b2b",
+    "testdata/conformance/errors.json#error-invalid-local-instrument-code",
+    "conformance_test.go::TestConformance/error-invalid-local-instrument-code",
+    "core_test.go::TestLegacyBICAndInstruments",
+]
 
 [[ability]]
 id = "payment-info.category-purpose"
 upstream = "Optional PmtInf/PmtTpInf/CtgyPurp/Cd on credit transfer payment blocks"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-payment-type-priority-local-category-origin-id",
+    "conformance_test.go::TestConformance/sct-payment-type-priority-local-category-origin-id",
+]
 
 [[ability]]
 id = "payment-info.origin-party-id"
 upstream = "Optional Dbtr/Id/OrgId/Othr with Id and SchmeNm/Cd on credit transfer payment blocks"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-payment-type-priority-local-category-origin-id",
+    "conformance_test.go::TestConformance/sct-payment-type-priority-local-category-origin-id",
+]
 
 [[ability]]
 id = "payment-info.origin-account-currency"
 upstream = "DbtrAcct/Ccy currency code on credit transfer payment blocks (default EUR)"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-default-pain00100109-basic",
+    "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
+    "testdata/conformance/credit_transfer.json#sct-payment-type-priority-local-category-origin-id",
+    "conformance_test.go::TestConformance/sct-payment-type-priority-local-category-origin-id",
+]
 
 [[ability]]
 id = "payment-info.creditor-postal-address"
 upstream = "Optional Cdtr/PstlAdr structured postal address on direct debit payment blocks"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Preserves literal \"0\" values in structured creditor postal address fields instead of dropping them as empty."
+tests = [
+    "testdata/conformance/direct_debit.json#sdd-creditor-and-debtor-addresses-and-ultimate-debtor",
+    "conformance_test.go::TestConformance/sdd-creditor-and-debtor-addresses-and-ultimate-debtor",
+    "testdata/conformance/direct_debit.json#sdd-pain00800202-variant2",
+    "conformance_test.go::TestConformance/sdd-pain00800202-variant2",
+    "testdata/conformance/direct_debit.json#sdd-debtor-zero-building-floor-php-quirk",
+    "conformance_test.go::TestConformance/sdd-debtor-zero-building-floor-php-quirk",
+]
 
 [[ability]]
 id = "payment-info.sequence-type"
 upstream = "Required PmtInf/PmtTpInf/SeqTp (FRST, RCUR, OOFF, FNAL) on direct debit payment blocks"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Restricts SeqTp to the four SEPA sequence types (FRST, RCUR, OOFF, FNAL) via a typed enum instead of accepting arbitrary non-empty strings before rendering."
+tests = [
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+    "testdata/conformance/direct_debit.json#sdd-sequence-types-and-b2b",
+    "conformance_test.go::TestConformance/sdd-sequence-types-and-b2b",
+    "testdata/conformance/errors.json#error-sdd-missing-sequence-type",
+    "conformance_test.go::TestConformance/error-sdd-missing-sequence-type",
+]
 
 [[ability]]
 id = "payment-info.creditor-scheme-id"
 upstream = "Required PmtInf/CdtrSchmeId/Id/PrvtId/Othr with SEPA proprietary scheme on direct debit payment blocks"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+    "testdata/conformance/errors.json#error-sdd-missing-creditor-id",
+    "conformance_test.go::TestConformance/error-sdd-missing-creditor-id",
+]
+
+# --- Financial Institution Agents ---
 
 [[ability]]
 id = "agent.bic-and-bicfi"
 upstream = "Version-gated FinInstnId/BIC vs FinInstnId/BICFI across all credit transfer and direct debit schemas"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-pain00100103-legacy",
+    "conformance_test.go::TestConformance/sct-pain00100103-legacy",
+    "testdata/conformance/credit_transfer.json#sct-pain00100104",
+    "conformance_test.go::TestConformance/sct-pain00100104",
+    "testdata/conformance/credit_transfer.json#sct-default-pain00100109-basic",
+    "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
+    "testdata/conformance/direct_debit.json#sdd-pain00800102-legacy",
+    "conformance_test.go::TestConformance/sdd-pain00800102-legacy",
+    "testdata/conformance/direct_debit.json#sdd-pain00800103",
+    "conformance_test.go::TestConformance/sdd-pain00800103",
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+]
 
 [[ability]]
 id = "agent.bic-optional"
 upstream = "IBAN-only flows without BIC: default Othr/Id=NOTPROVIDED fallback or opt-in omission of DbtrAgt/CdtrAgt"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Rejects empty-string BICs instead of emitting empty BIC/BICFI tags, rejects missing BICs on BIC-only variant 2 schemas unless the omit flag is set, and omits optional CdtrAgt on pain.001.003.03 instead of emitting XSD-invalid NOTPROVIDED."
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-iban-only-notprovided",
+    "conformance_test.go::TestConformance/sct-iban-only-notprovided",
+    "testdata/conformance/credit_transfer.json#sct-iban-only-omit-agents-dk-profile",
+    "conformance_test.go::TestConformance/sct-iban-only-omit-agents-dk-profile",
+    "testdata/conformance/credit_transfer.json#sct-empty-bic-string-php-quirk",
+    "conformance_test.go::TestConformance/sct-empty-bic-string-php-quirk",
+    "testdata/conformance/direct_debit.json#sdd-iban-only-notprovided",
+    "conformance_test.go::TestConformance/sdd-iban-only-notprovided",
+    "testdata/conformance/direct_debit.json#sdd-bank-profile-omit-ctrl-sum-and-agents",
+    "conformance_test.go::TestConformance/sdd-bank-profile-omit-ctrl-sum-and-agents",
+    "core_test.go::TestLegacyBICAndInstruments",
+]
+
+# --- Credit Transfer Transactions ---
 
 [[ability]]
 id = "credit-transfer.transaction"
 upstream = "ISO 20022 CdtTrfTxInf with PmtId (InstrId, EndToEndId, version-gated UETR), Amt/InstdAmt, CdtrAgt, Cdtr, and CdtrAcct"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-default-pain00100109-basic",
+    "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
+    "testdata/conformance/credit_transfer.json#sct-creditor-structured-address-v9",
+    "conformance_test.go::TestConformance/sct-creditor-structured-address-v9",
+    "testdata/conformance/credit_transfer.json#sct-pain00100108-reqd-exctn-dt-wrapped",
+    "conformance_test.go::TestConformance/sct-pain00100108-reqd-exctn-dt-wrapped",
+]
 
 [[ability]]
 id = "credit-transfer.tx-payment-type"
 upstream = "Optional transaction-level CdtTrfTxInf/PmtTpInf (SvcLvl, LclInstrm, CtgyPurp)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Rejects transaction-level LclInstrm on credit transfer variants pain.001.002.03 and pain.001.003.03, whose XSDs forbid LclInstrm, rather than emitting schema-invalid XML."
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-payment-type-priority-local-category-origin-id",
+    "conformance_test.go::TestConformance/sct-payment-type-priority-local-category-origin-id",
+    "testdata/conformance/errors.json#error-invalid-tx-service-level",
+    "conformance_test.go::TestConformance/error-invalid-tx-service-level",
+    "core_test.go::TestLegacyBICAndInstruments",
+]
 
 [[ability]]
 id = "credit-transfer.purpose-code"
 upstream = "Optional transaction-level CdtTrfTxInf/Purp/Cd external purpose code"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-payment-type-priority-local-category-origin-id",
+    "conformance_test.go::TestConformance/sct-payment-type-priority-local-category-origin-id",
+]
 
 [[ability]]
 id = "credit-transfer.postal-address"
 upstream = "Optional CdtTrfTxInf/Cdtr/PstlAdr (structured fields, version-gated Flr for v9+, Ctry, and AdrLine)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Emits PstlAdr whenever any supported postal address field is non-empty and preserves literal \"0\" values; PHP omits PstlAdr unless Ctry or AdrLine is also provided and treats \"0\" as empty."
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-creditor-structured-address-v9",
+    "conformance_test.go::TestConformance/sct-creditor-structured-address-v9",
+    "testdata/conformance/credit_transfer.json#sct-creditor-structured-only-and-zero-address-php-quirk",
+    "conformance_test.go::TestConformance/sct-creditor-structured-only-and-zero-address-php-quirk",
+    "testdata/conformance/credit_transfer.json#sct-pain00100103-legacy",
+    "conformance_test.go::TestConformance/sct-pain00100103-legacy",
+    "testdata/conformance/credit_transfer.json#sct-pain00100203-variant2",
+    "conformance_test.go::TestConformance/sct-pain00100203-variant2",
+]
+
+# --- Direct Debit Transactions ---
 
 [[ability]]
 id = "direct-debit.transaction"
 upstream = "ISO 20022 DrctDbtTxInf with PmtId (InstrId, EndToEndId, version-gated UETR), InstdAmt, DrctDbtTx/MndtRltdInf (MndtId, DtOfSgntr), DbtrAgt, Dbtr, and DbtrAcct"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+    "testdata/conformance/direct_debit.json#sdd-pain00800108-uetr-and-flr",
+    "conformance_test.go::TestConformance/sdd-pain00800108-uetr-and-flr",
+    "testdata/conformance/direct_debit.json#sdd-pain00800102-legacy",
+    "conformance_test.go::TestConformance/sdd-pain00800102-legacy",
+]
 
 [[ability]]
 id = "direct-debit.postal-address"
 upstream = "Optional DrctDbtTxInf/Dbtr/PstlAdr (structured fields, version-gated Flr for v8+, Ctry, and AdrLine)"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Preserves literal \"0\" values (such as ground floor \"0\" or building number \"0\") in structured debtor postal address fields instead of dropping them as empty."
+tests = [
+    "testdata/conformance/direct_debit.json#sdd-creditor-and-debtor-addresses-and-ultimate-debtor",
+    "conformance_test.go::TestConformance/sdd-creditor-and-debtor-addresses-and-ultimate-debtor",
+    "testdata/conformance/direct_debit.json#sdd-debtor-zero-building-floor-php-quirk",
+    "conformance_test.go::TestConformance/sdd-debtor-zero-building-floor-php-quirk",
+    "testdata/conformance/direct_debit.json#sdd-pain00800108-uetr-and-flr",
+    "conformance_test.go::TestConformance/sdd-pain00800108-uetr-and-flr",
+    "testdata/conformance/direct_debit.json#sdd-pain00800102-legacy",
+    "conformance_test.go::TestConformance/sdd-pain00800102-legacy",
+    "testdata/conformance/direct_debit.json#sdd-pain00800202-variant2",
+    "conformance_test.go::TestConformance/sdd-pain00800202-variant2",
+]
 
 [[ability]]
 id = "direct-debit.ultimate-debtor"
 upstream = "Optional DrctDbtTxInf/UltmtDbtr/Nm on direct debit transactions"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "testdata/conformance/direct_debit.json#sdd-creditor-and-debtor-addresses-and-ultimate-debtor",
+    "conformance_test.go::TestConformance/sdd-creditor-and-debtor-addresses-and-ultimate-debtor",
+]
 
 [[ability]]
 id = "direct-debit.amendments"
 upstream = "Direct debit mandate amendments (AmdmntInd=true, AmdmntInfDtls with OrgnlMndtId and OrgnlDbtrAcct/OrgnlDbtrAgt SMNDA)"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Always emits OrgnlMndtId before OrgnlDbtrAcct per ISO 20022 XSD sequence order, and emits SMNDA under OrgnlDbtrAgt (or IBAN under OrgnlDbtrAcct) on pain.008.002.02 and pain.008.003.02 where OrgnlDbtrAcct/Id/Othr is schema-invalid."
+tests = [
+    "testdata/conformance/direct_debit.json#sdd-amendment-original-mandate-id",
+    "conformance_test.go::TestConformance/sdd-amendment-original-mandate-id",
+    "testdata/conformance/direct_debit.json#sdd-amendment-smnda-account-change",
+    "conformance_test.go::TestConformance/sdd-amendment-smnda-account-change",
+    "testdata/conformance/direct_debit.json#sdd-amendment-both-php-order-bug",
+    "conformance_test.go::TestConformance/sdd-amendment-both-php-order-bug",
+    "testdata/conformance/direct_debit.json#sdd-pain00800302-amendment-smnda-php-bug",
+    "conformance_test.go::TestConformance/sdd-pain00800302-amendment-smnda-php-bug",
+]
+
+# --- Remittance Information ---
 
 [[ability]]
 id = "remittance.unstructured"
 upstream = "Unstructured remittance information RmtInf/Ustrd on credit transfer and direct debit transactions"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-default-pain00100109-basic",
+    "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+]
 
 [[ability]]
 id = "remittance.structured-scor"
 upstream = "Structured creditor reference RmtInf/Strd/CdtrRefInf (SCOR, optional Issr, Ref) taking precedence over Ustrd"
-status = "planned"
+status = "covered"
 core = true
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-structured-remittance-scor-with-issuer",
+    "conformance_test.go::TestConformance/sct-structured-remittance-scor-with-issuer",
+    "testdata/conformance/credit_transfer.json#sct-structured-remittance-scor-no-issuer",
+    "conformance_test.go::TestConformance/sct-structured-remittance-scor-no-issuer",
+    "testdata/conformance/direct_debit.json#sdd-structured-remittance-scor",
+    "conformance_test.go::TestConformance/sdd-structured-remittance-scor",
+]
+
+# --- Values, Sanitisation, Builder, and Validation ---
 
 [[ability]]
 id = "value.amount"
 upstream = "Integer minor-unit (cent) amounts and control sums formatted locale-independently as 0.00"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Enforces positive SEPA transaction amounts (1 to 99,999,999,999 cents) and checked integer arithmetic without floating-point rounding or overflow; PHP permits non-positive amounts and formats via floating-point division."
+tests = [
+    "testdata/conformance/utilities.json#amount-format-boundaries",
+    "conformance_test.go::TestConformance/amount-format-boundaries",
+    "testdata/conformance/credit_transfer.json#sct-multi-payment-blocks-and-batch-booking",
+    "conformance_test.go::TestConformance/sct-multi-payment-blocks-and-batch-booking",
+    "core_test.go::TestValueBounds",
+]
 
 [[ability]]
 id = "sanitization.default"
 upstream = "Default EPC217-08 SEPA Basic Latin character-set sanitisation for payment text fields"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Uses an independently authored EPC217-08 and Unicode transliteration mapping rather than copying PHP's LGPL table; SEPA Basic Latin filtering and common European Latin transliterations match."
+tests = [
+    "testdata/conformance/utilities.json#sanitize-basic-latin-preserved",
+    "conformance_test.go::TestConformance/sanitize-basic-latin-preserved",
+    "testdata/conformance/utilities.json#sanitize-german-umlauts-and-eszett",
+    "conformance_test.go::TestConformance/sanitize-german-umlauts-and-eszett",
+    "testdata/conformance/utilities.json#sanitize-common-european-diacritics",
+    "conformance_test.go::TestConformance/sanitize-common-european-diacritics",
+    "testdata/conformance/utilities.json#sanitize-disallowed-symbols-to-space",
+    "conformance_test.go::TestConformance/sanitize-disallowed-symbols-to-space",
+]
 
 [[ability]]
 id = "sanitization.custom"
 upstream = "Custom, disabled (pass-through), and resettable text sanitiser strategies with unconditional XML escaping"
-status = "planned"
+status = "covered"
 core = false
+tests = [
+    "testdata/conformance/utilities.json#sanitize-custom-and-disabled-and-reset",
+    "conformance_test.go::TestConformance/sanitize-custom-and-disabled-and-reset",
+    "testdata/conformance/credit_transfer.json#sct-xml-escaping-with-sanitizer-disabled",
+    "conformance_test.go::TestConformance/sct-xml-escaping-with-sanitizer-disabled",
+    "core_test.go::TestSanitizerBoundaryAndPrivacy",
+]
 
 [[ability]]
 id = "builder.convenience-api"
 upstream = "Single-shot high-level credit transfer and direct debit builders with named payment blocks, defaults, idempotent rendering, and post-render immutability"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Finalization is atomic so a failed render followed by retry never duplicates PmtInf blocks, output is a UTF-8 XML string with no mutable DOM handle exposed, and both SCT and SDD convenience builders support optional remittance and creditor-reference issuer consistently."
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-facade-defaults-and-idempotency",
+    "conformance_test.go::TestConformance/sct-facade-defaults-and-idempotency",
+    "testdata/conformance/credit_transfer.json#sct-facade-default-due-date",
+    "conformance_test.go::TestConformance/sct-facade-default-due-date",
+    "testdata/conformance/credit_transfer.json#sct-facade-failed-render-retry-php-bug",
+    "conformance_test.go::TestConformance/sct-facade-failed-render-retry-php-bug",
+    "testdata/conformance/direct_debit.json#sdd-facade-defaults-and-idempotency",
+    "conformance_test.go::TestConformance/sdd-facade-defaults-and-idempotency",
+    "testdata/conformance/direct_debit.json#sdd-facade-default-due-date",
+    "conformance_test.go::TestConformance/sdd-facade-default-due-date",
+    "testdata/conformance/errors.json#error-facade-duplicate-payment",
+    "conformance_test.go::TestConformance/error-facade-duplicate-payment",
+    "testdata/conformance/errors.json#error-facade-unknown-payment",
+    "conformance_test.go::TestConformance/error-facade-unknown-payment",
+    "testdata/conformance/errors.json#error-facade-mutate-after-finalize",
+    "conformance_test.go::TestConformance/error-facade-mutate-after-finalize",
+    "core_test.go::TestBuilderAtomicAndSnapshots",
+    "core_test.go::TestLegacyOrganizationAndConvenienceRemittance",
+]
 
 [[ability]]
 id = "validation.transfer-file"
 upstream = "Structural pre-render validation of payment blocks, transaction types, sequence types, creditor IDs, and mandates"
-status = "planned"
+status = "diverged"
 core = true
+reason = "Also rejects empty direct debit payment blocks and direct debit transactions missing mandate ID or signature date with typed pre-render errors; PHP emits XSD-invalid XML or throws an unhandled runtime error at render time."
+tests = [
+    "testdata/conformance/errors.json#error-empty-transfer-file",
+    "conformance_test.go::TestConformance/error-empty-transfer-file",
+    "testdata/conformance/errors.json#error-sct-empty-payment-block",
+    "conformance_test.go::TestConformance/error-sct-empty-payment-block",
+    "testdata/conformance/errors.json#error-sct-wrong-transfer-type",
+    "conformance_test.go::TestConformance/error-sct-wrong-transfer-type",
+    "testdata/conformance/errors.json#error-sdd-missing-sequence-type",
+    "conformance_test.go::TestConformance/error-sdd-missing-sequence-type",
+    "testdata/conformance/errors.json#error-sdd-missing-creditor-id",
+    "conformance_test.go::TestConformance/error-sdd-missing-creditor-id",
+    "testdata/conformance/errors.json#error-sdd-missing-mandate-sign-date",
+    "conformance_test.go::TestConformance/error-sdd-missing-mandate-sign-date",
+    "testdata/conformance/direct_debit.json#sdd-empty-payment-block-php-bug",
+    "conformance_test.go::TestConformance/sdd-empty-payment-block-php-bug",
+    "testdata/conformance/direct_debit.json#sdd-missing-mandate-id-php-bug",
+    "conformance_test.go::TestConformance/sdd-missing-mandate-id-php-bug",
+]
 
 [[ability]]
 id = "validation.xsd"
 upstream = "ISO 20022 schema validity checking returning boolean status and structured error list"
-status = "planned"
+status = "diverged"
 core = false
+reason = "Validates all 23 supported ISO 20022 schemas using built-in pure-code structural and datatype rules (with optional strict EPC mode) without bundling third-party XSD files or linking C libxml2."
+tests = [
+    "testdata/conformance/credit_transfer.json#sct-default-pain00100109-basic",
+    "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
+    "testdata/conformance/direct_debit.json#sdd-default-pain00800109-core-frst",
+    "conformance_test.go::TestConformance/sdd-default-pain00800109-core-frst",
+    "testdata/conformance/errors.json#error-xsd-missing-file",
+    "conformance_test.go::TestConformance/error-xsd-missing-file",
+    "core_test.go::TestStrictEPCAndVersionBoundaries",
+    "core_test.go::TestSafeXMLAndArithmetic",
+]

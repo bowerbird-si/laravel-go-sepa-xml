@@ -1,0 +1,4 @@
+go test fuzz v1
+string("<!DOCTYPE Document [<!ENTITY x SYSTEM 'urn:test'>]><Document>&x;</Document>")
+int64(1)
+bool(false)

@@ -1,0 +1,938 @@
+{
+  "cases": [
+    {
+      "id": "sct-default-pain00100109-basic",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-001",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-001",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 12550,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCT-001",
+              "remittance_information": "Invoice 2026-001"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-pain00100103-legacy",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.03",
+      "group_header": {
+        "message_id": "MSG-SCT-003",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-003",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 5000,
+              "iban": "DE00000000000000000000",
+              "bic": "TESTDEB0",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-SCT-003",
+              "uetr": "00000000-0000-4000-8000-000000000003",
+              "floor_number": "3",
+              "street_name": "Placeholder Lane",
+              "building_number": "42",
+              "post_code": "1000",
+              "town_name": "Exampletown",
+              "country": "DE",
+              "remittance_information": "Legacy pain.001.001.03"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-pain00100104",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.04",
+      "group_header": {
+        "message_id": "MSG-SCT-004",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-004",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCT-004",
+              "remittance_information": "Version 04"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-pain00100105",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.05",
+      "group_header": {
+        "message_id": "MSG-SCT-005",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-005",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCT-005",
+              "remittance_information": "Version 05"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-pain00100106",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.06",
+      "group_header": {
+        "message_id": "MSG-SCT-006",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-006",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCT-006",
+              "remittance_information": "Version 06"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-pain00100107",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.07",
+      "group_header": {
+        "message_id": "MSG-SCT-007",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-007",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCT-007",
+              "remittance_information": "Version 07"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-pain00100108-reqd-exctn-dt-wrapped",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.08",
+      "group_header": {
+        "message_id": "MSG-SCT-008",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-008",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 2500,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCT-008",
+              "uetr": "00000000-0000-4000-8000-000000000008",
+              "remittance_information": "Version 08 wrapped ReqdExctnDt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-pain00100110",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.10",
+      "group_header": {
+        "message_id": "MSG-SCT-010",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-010",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 3000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCT-010",
+              "uetr": "00000000-0000-4000-8000-000000000010",
+              "remittance_information": "Version 10"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-pain00100112",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.12",
+      "group_header": {
+        "message_id": "MSG-SCT-012",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-012",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 4000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCT-012",
+              "uetr": "00000000-0000-4000-8000-000000000012",
+              "remittance_information": "Version 12"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-pain00100203-variant2",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.002.03",
+      "group_header": {
+        "message_id": "MSG-SCT-V2",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-V2",
+          "origin_iban": "DE00000000000000000000",
+          "origin_bic": "TESTDEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "instruction_priority": "HIGH",
+          "transfers": [
+            {
+              "amount": 1500,
+              "iban": "DE00000000000000000001",
+              "bic": "TESTDEB0",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-SCT-V2",
+              "street_name": "Placeholder Lane",
+              "country": "DE",
+              "postal_address": ["Placeholder Lane 42", "1000 Exampletown"],
+              "remittance_information": "Variant 2 STP"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-pain00100303-variant3",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.003.03",
+      "group_header": {
+        "message_id": "MSG-SCT-V3",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-V3",
+          "origin_iban": "DE00000000000000000000",
+          "origin_bic": null,
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 1500,
+              "iban": "DE00000000000000000001",
+              "bic": "TESTDEB0",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-SCT-V3",
+              "remittance_information": "Variant 3 EU STP"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-multi-payment-blocks-and-batch-booking",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-MULTI",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-BATCH-1",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "batch_booking": true,
+          "transfers": [
+            {
+              "amount": 10050,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-M1",
+              "remittance_information": "Payment 1"
+            },
+            {
+              "amount": 25075,
+              "iban": "NL00TEST0000000000",
+              "bic": "TESTNLB0",
+              "name": "Sample Services",
+              "end_to_end_id": "E2E-M2",
+              "remittance_information": "Payment 2"
+            }
+          ]
+        },
+        {
+          "id": "PMT-BATCH-2",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-25",
+          "batch_booking": false,
+          "transfers": [
+            {
+              "amount": 1,
+              "iban": "DE00000000000000000000",
+              "bic": "TESTDEB0",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-M3",
+              "remittance_information": "One cent"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-without-schema-location",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "with_schema_location": false,
+      "group_header": {
+        "message_id": "MSG-SCT-NOSCHEMA",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-NOSCHEMA",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 500,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-NOSCHEMA"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-custom-creation-datetime-format",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "frozen_creation_date_time": "2026-06-15T10:30:00",
+      "expected_cre_dt_tm_regex": "/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$/",
+      "group_header": {
+        "message_id": "MSG-SCT-DTFMT",
+        "initiating_party_name": "Example Corp",
+        "creation_date_time_format": "Y-m-d\\TH:i:s"
+      },
+      "payments": [
+        {
+          "id": "PMT-DTFMT",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 500,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-DTFMT"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-group-header-org-id-scheme",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-ORG-SCHME",
+        "initiating_party_name": "Example Corp",
+        "initiating_party_id": "ORG-0001",
+        "initiating_party_scheme": "CUST"
+      },
+      "payments": [
+        {
+          "id": "PMT-ORG-SCHME",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 500,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-ORG-SCHME"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-group-header-org-id-issuer",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-ORG-ISSR",
+        "initiating_party_name": "Example Corp",
+        "initiating_party_id": "ORG-0002",
+        "issuer": "KBO-BCE"
+      },
+      "payments": [
+        {
+          "id": "PMT-ORG-ISSR",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 500,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-ORG-ISSR"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-group-header-org-id-both-php-order-bug",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "expect_xsd_valid": false,
+      "group_header": {
+        "message_id": "MSG-SCT-ORG-BOTH",
+        "initiating_party_name": "Example Corp",
+        "initiating_party_id": "ORG-0003",
+        "initiating_party_scheme": "CUST",
+        "issuer": "KBO-BCE"
+      },
+      "payments": [
+        {
+          "id": "PMT-ORG-BOTH",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 500,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-ORG-BOTH"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-bank-profile-omit-ctrl-sum",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.03",
+      "omit_group_header_control_sum": true,
+      "group_header": {
+        "message_id": "MSG-SCT-DK-SUM",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-DK-SUM",
+          "origin_iban": "DE00000000000000000000",
+          "origin_bic": "TESTDEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 2000,
+              "iban": "DE00000000000000000001",
+              "bic": "TESTDEB0",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-DK-SUM"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-iban-only-notprovided",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-NOBIC",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-NOBIC",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": null,
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 7500,
+              "iban": "BE00000000000001",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-NOBIC",
+              "remittance_information": "IBAN-only transfer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-iban-only-omit-agents-dk-profile",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.03",
+      "expect_xsd_valid": false,
+      "omit_group_header_control_sum": true,
+      "omit_agent_if_bic_missing": true,
+      "group_header": {
+        "message_id": "MSG-SCT-DK-NOBIC",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-DK-NOBIC",
+          "origin_iban": "DE00000000000000000000",
+          "origin_bic": null,
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 7500,
+              "iban": "DE00000000000000000001",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-DK-NOBIC"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-payment-type-priority-local-category-origin-id",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-FULL-OPTS",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-FULL-OPTS",
+          "origin_iban": "CH0000000000000000000",
+          "origin_bic": "TESTCHB0XXX",
+          "origin_name": "Example Corp",
+          "origin_currency": "CHF",
+          "due_date": "2026-06-20",
+          "instruction_priority": "high",
+          "local_instrument_proprietary": "CH03",
+          "category_purpose_code": "SALA",
+          "origin_party_id": "DEBTOR-ORG-42",
+          "origin_party_scheme": "BANK",
+          "transfers": [
+            {
+              "amount": 250000,
+              "currency": "CHF",
+              "iban": "CH0000000000000000001",
+              "bic": "TESTCHB0",
+              "name": "Jane Van Placeholder",
+              "instruction_id": "INSTR-001",
+              "end_to_end_id": "E2E-SALA-001",
+              "service_level_code": "sepa",
+              "local_instrument_code": "core",
+              "category_purpose_code": "SALA",
+              "purpose_code": "SALA",
+              "remittance_information": "Monthly payroll 2026-06"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-structured-remittance-scor-with-issuer",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-SCOR-1",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCOR-1",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 19995,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCOR-1",
+              "creditor_reference": "RF00123456",
+              "creditor_reference_type": "ISO",
+              "remittance_information": "Ignored when creditor_reference is set"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-structured-remittance-scor-no-issuer",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-SCOR-2",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCOR-2",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 19995,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCOR-2",
+              "creditor_reference": "000000000001"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-creditor-structured-address-v9",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-ADDR",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-ADDR",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 4200,
+              "iban": "CH0000000000000000000",
+              "bic": "TESTCHB0XXX",
+              "name": "Placeholder Holdings",
+              "instruction_id": "INSTR-ADDR-1",
+              "end_to_end_id": "E2E-ADDR-1",
+              "uetr": "00000000-0000-4000-8000-000000000009",
+              "street_name": "Placeholder Lane",
+              "building_number": "42",
+              "floor_number": "3",
+              "post_code": "8000",
+              "town_name": "Exampletown",
+              "country": "CH",
+              "postal_address": ["Suite 100", "North Wing"],
+              "remittance_information": "Non-EEA creditor transfer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-facade-defaults-and-idempotency",
+      "fn": "credit_transfer_facade",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-FACADE",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": {
+        "firstPayment": {
+          "info": {
+            "id": "PMT-FAC-1",
+            "debtorName": "Example Corp",
+            "debtorAccountIBAN": "BE00000000000000",
+            "debtorAgentBIC": "TESTBEB0XXX",
+            "dueDate": "2026-06-20"
+          },
+          "transfers": [
+            {
+              "amount": 1000,
+              "creditorIban": "BE00000000000001",
+              "creditorBic": "TESTBEB0",
+              "creditorName": "Jane Van Placeholder",
+              "remittanceInformation": "First facade transfer"
+            },
+            {
+              "amount": 2000,
+              "creditorIban": "DE00000000000000000000",
+              "creditorBic": "TESTDEB0",
+              "creditorName": "Placeholder Holdings",
+              "remittanceInformation": "Second facade transfer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sct-xml-escaping-with-sanitizer-disabled",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "disable_sanitizer": true,
+      "group_header": {
+        "message_id": "MSG-SCT-ESC",
+        "initiating_party_name": "Example & <Test> \"Corp\""
+      },
+      "payments": [
+        {
+          "id": "PMT-ESC",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example & <Test> \"Corp\"",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 500,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane <Placeholder> & Co",
+              "end_to_end_id": "E2E-ESC-1",
+              "remittance_information": "Ref 1 < 2 & 3 > 0 'ok'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-facade-default-due-date",
+      "fn": "credit_transfer_facade",
+      "pain_format": "pain.001.001.09",
+      "verify_default_due_date_offset_days": 0,
+      "frozen_due_date": "2026-06-15",
+      "group_header": {
+        "message_id": "MSG-SCT-DEFDATE",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": {
+        "defaultDateBatch": {
+          "info": {
+            "id": "PMT-SCT-DEFDATE",
+            "debtorName": "Example Corp",
+            "debtorAccountIBAN": "BE00000000000000",
+            "debtorAgentBIC": "TESTBEB0XXX"
+          },
+          "transfers": [
+            {
+              "amount": 1000,
+              "creditorIban": "BE00000000000001",
+              "creditorBic": "TESTBEB0",
+              "creditorName": "Jane Van Placeholder",
+              "remittanceInformation": "Default due date today"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sct-facade-failed-render-retry-php-bug",
+      "fn": "credit_transfer_facade_failed_render_retry",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-RETRY",
+        "initiating_party_name": "Example Corp"
+      },
+      "payment_info": {
+        "id": "PMT-SCT-RETRY",
+        "debtorName": "Example Corp",
+        "debtorAccountIBAN": "BE00000000000000",
+        "debtorAgentBIC": "TESTBEB0XXX",
+        "dueDate": "2026-06-20"
+      },
+      "transfer": {
+        "amount": 1500,
+        "creditorIban": "BE00000000000001",
+        "creditorBic": "TESTBEB0",
+        "creditorName": "Jane Van Placeholder",
+        "remittanceInformation": "Added after initial empty-batch failure"
+      }
+    },
+    {
+      "id": "sct-creditor-structured-only-and-zero-address-php-quirk",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "group_header": {
+        "message_id": "MSG-SCT-ADDR0",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-ADDR0",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SCT-ADDR0-1",
+              "street_name": "Placeholder Lane",
+              "building_number": "0",
+              "floor_number": "0",
+              "post_code": "1000",
+              "town_name": "Exampletown"
+            },
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-SCT-ADDR0-2",
+              "street_name": "Placeholder Lane",
+              "building_number": "0",
+              "floor_number": "0",
+              "post_code": "1000",
+              "town_name": "Exampletown",
+              "country": "BE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sct-empty-bic-string-php-quirk",
+      "fn": "credit_transfer",
+      "pain_format": "pain.001.001.09",
+      "expect_xsd_valid": false,
+      "group_header": {
+        "message_id": "MSG-SCT-EMPTYBIC",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SCT-EMPTYBIC",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "due_date": "2026-06-20",
+          "transfers": [
+            {
+              "amount": 500,
+              "iban": "BE00000000000001",
+              "bic": "",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-EMPTYBIC"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

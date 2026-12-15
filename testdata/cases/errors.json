@@ -1,0 +1,105 @@
+{
+  "cases": [
+    {
+      "id": "error-invalid-message-format",
+      "fn": "error_scenario",
+      "scenario": "invalid_message_format",
+      "input": "invalid-format",
+      "expect_error": true
+    },
+    {
+      "id": "error-invalid-payment-method",
+      "fn": "error_scenario",
+      "scenario": "invalid_payment_method",
+      "input": "WIRE",
+      "expect_error": true
+    },
+    {
+      "id": "error-invalid-local-instrument-code",
+      "fn": "error_scenario",
+      "scenario": "invalid_local_instrument_code",
+      "input": "SEPA",
+      "expect_error": true
+    },
+    {
+      "id": "error-invalid-instruction-priority",
+      "fn": "error_scenario",
+      "scenario": "invalid_instruction_priority",
+      "input": "URGENT",
+      "expect_error": true
+    },
+    {
+      "id": "error-invalid-tx-service-level",
+      "fn": "error_scenario",
+      "scenario": "invalid_tx_service_level",
+      "input": "URGP",
+      "expect_error": true
+    },
+    {
+      "id": "error-empty-transfer-file",
+      "fn": "error_scenario",
+      "scenario": "empty_transfer_file",
+      "expect_error": true
+    },
+    {
+      "id": "error-sct-empty-payment-block",
+      "fn": "error_scenario",
+      "scenario": "sct_empty_payment_block",
+      "expect_error": true
+    },
+    {
+      "id": "error-sct-wrong-transfer-type",
+      "fn": "error_scenario",
+      "scenario": "sct_wrong_transfer_type",
+      "expect_error": true
+    },
+    {
+      "id": "error-sdd-missing-sequence-type",
+      "fn": "error_scenario",
+      "scenario": "sdd_missing_sequence_type",
+      "expect_error": true
+    },
+    {
+      "id": "error-sdd-missing-creditor-id",
+      "fn": "error_scenario",
+      "scenario": "sdd_missing_creditor_id",
+      "expect_error": true
+    },
+    {
+      "id": "error-sdd-missing-mandate-sign-date",
+      "fn": "error_scenario",
+      "scenario": "sdd_missing_mandate_sign_date",
+      "expect_error": true
+    },
+    {
+      "id": "error-facade-duplicate-payment",
+      "fn": "error_scenario",
+      "scenario": "facade_duplicate_payment",
+      "expect_error": true
+    },
+    {
+      "id": "error-facade-unknown-payment",
+      "fn": "error_scenario",
+      "scenario": "facade_unknown_payment",
+      "expect_error": true
+    },
+    {
+      "id": "error-facade-mutate-after-finalize",
+      "fn": "error_scenario",
+      "scenario": "facade_mutate_after_finalize",
+      "expect_error": true
+    },
+    {
+      "id": "error-facade-invalid-due-date",
+      "fn": "error_scenario",
+      "scenario": "facade_invalid_due_date",
+      "expect_error": true
+    },
+    {
+      "id": "error-xsd-missing-file",
+      "fn": "error_scenario",
+      "scenario": "xsd_missing_file",
+      "expect_error": true
+    }
+  ]
+}

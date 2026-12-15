@@ -1,0 +1,956 @@
+{
+  "cases": [
+    {
+      "id": "sdd-default-pain00800109-core-frst",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "group_header": {
+        "message_id": "MSG-SDD-001",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-001",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "FRST",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 4999,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-001",
+              "mandate_id": "MNDT-2026-001",
+              "mandate_sign_date": "2026-01-15",
+              "remittance_information": "Subscription 2026-06"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800102-legacy",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.02",
+      "group_header": {
+        "message_id": "MSG-SDD-002",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-002",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 2500,
+              "iban": "DE00000000000000000000",
+              "bic": "TESTDEB0",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-SDD-002",
+              "uetr": "00000000-0000-4000-8000-000000000002",
+              "mandate_id": "MNDT-002",
+              "mandate_sign_date": "2026-01-15",
+              "floor_number": "2",
+              "street_name": "Placeholder Lane",
+              "building_number": "10",
+              "post_code": "1000",
+              "town_name": "Exampletown",
+              "country": "DE",
+              "remittance_information": "Legacy pain.008.001.02"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800103",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.03",
+      "group_header": {
+        "message_id": "MSG-SDD-003",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-003",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-003",
+              "mandate_id": "MNDT-003",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800104",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.04",
+      "group_header": {
+        "message_id": "MSG-SDD-004",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-004",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-004",
+              "mandate_id": "MNDT-004",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800105",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.05",
+      "group_header": {
+        "message_id": "MSG-SDD-005",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-005",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-005",
+              "mandate_id": "MNDT-005",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800106",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.06",
+      "group_header": {
+        "message_id": "MSG-SDD-006",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-006",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-006",
+              "mandate_id": "MNDT-006",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800107",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.07",
+      "group_header": {
+        "message_id": "MSG-SDD-007",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-007",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-007",
+              "uetr": "00000000-0000-4000-8000-000000000007",
+              "mandate_id": "MNDT-007",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800108-uetr-and-flr",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.08",
+      "group_header": {
+        "message_id": "MSG-SDD-008",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-008",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "RCUR",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 3500,
+              "iban": "CH0000000000000000000",
+              "bic": "TESTCHB0XXX",
+              "name": "Jane Van Placeholder",
+              "instruction_id": "INSTR-SDD-008",
+              "end_to_end_id": "E2E-SDD-008",
+              "uetr": "00000000-0000-4000-8000-000000000008",
+              "mandate_id": "MNDT-008",
+              "mandate_sign_date": "2026-01-15",
+              "street_name": "Placeholder Lane",
+              "building_number": "12",
+              "floor_number": "4",
+              "post_code": "8000",
+              "town_name": "Exampletown",
+              "country": "CH",
+              "remittance_information": "Version 08 UETR and Flr"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800110",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.10",
+      "group_header": {
+        "message_id": "MSG-SDD-010",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-010",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-010",
+              "uetr": "00000000-0000-4000-8000-000000000010",
+              "mandate_id": "MNDT-010",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800111",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.11",
+      "group_header": {
+        "message_id": "MSG-SDD-011",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-011",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-011",
+              "uetr": "00000000-0000-4000-8000-000000000011",
+              "mandate_id": "MNDT-011",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800202-variant2",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.002.02",
+      "group_header": {
+        "message_id": "MSG-SDD-V2",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-V2",
+          "origin_iban": "DE00000000000000000000",
+          "origin_bic": "TESTDEB0XXX",
+          "origin_name": "Example Corp",
+          "origin_street_name": "Placeholder Lane",
+          "origin_country": "DE",
+          "sequence_type": "FRST",
+          "creditor_id": "DE00ZZZ00000000001",
+          "due_date": "2026-06-25",
+          "instruction_priority": "NORM",
+          "transfers": [
+            {
+              "amount": 1500,
+              "iban": "DE00000000000000000001",
+              "bic": "TESTDEB0",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-SDD-V2",
+              "mandate_id": "MNDT-V2",
+              "mandate_sign_date": "2026-01-15",
+              "street_name": "Placeholder Lane",
+              "country": "DE",
+              "postal_address": ["Placeholder Lane 1", "1000 Exampletown"],
+              "remittance_information": "Variant 2 SDD"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800302-variant3",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.003.02",
+      "group_header": {
+        "message_id": "MSG-SDD-V3",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-V3",
+          "origin_iban": "DE00000000000000000000",
+          "origin_bic": null,
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "DE00ZZZ00000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1500,
+              "iban": "DE00000000000000000001",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-SDD-V3",
+              "mandate_id": "MNDT-V3",
+              "mandate_sign_date": "2026-01-15",
+              "remittance_information": "Variant 3 SDD"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-sequence-types-and-b2b",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "group_header": {
+        "message_id": "MSG-SDD-SEQS",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-RCUR-CORE",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "RCUR",
+          "local_instrument_code": "core",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "batch_booking": true,
+          "instruction_priority": "norm",
+          "transfers": [
+            {
+              "amount": 1990,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-RCUR-1",
+              "mandate_id": "MNDT-RCUR-1",
+              "mandate_sign_date": "2025-11-01"
+            }
+          ]
+        },
+        {
+          "id": "PMT-OOFF-B2B",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "local_instrument_code": "b2b",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-26",
+          "transfers": [
+            {
+              "amount": 50000,
+              "iban": "NL00TEST0000000000",
+              "bic": "TESTNLB0",
+              "name": "Sample Services",
+              "end_to_end_id": "E2E-B2B-1",
+              "mandate_id": "MNDT-B2B-1",
+              "mandate_sign_date": "2026-02-01"
+            }
+          ]
+        },
+        {
+          "id": "PMT-FNAL-COR1",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "FNAL",
+          "local_instrument_code": "cor1",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-27",
+          "batch_booking": false,
+          "transfers": [
+            {
+              "amount": 500,
+              "iban": "DE00000000000000000000",
+              "bic": "TESTDEB0",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-FNAL-1",
+              "mandate_id": "MNDT-FNAL-1",
+              "mandate_sign_date": "2025-05-10"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-group-header-org-id-and-issuer",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "group_header": {
+        "message_id": "MSG-SDD-ORG",
+        "initiating_party_name": "Example Corp",
+        "initiating_party_id": "BE00ZZZ0000000001",
+        "issuer": "KBO-BCE"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-ORG",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-ORG",
+              "mandate_id": "MNDT-ORG",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-creditor-and-debtor-addresses-and-ultimate-debtor",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "group_header": {
+        "message_id": "MSG-SDD-ADDR",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-ADDR",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "origin_street_name": "Creditor Avenue",
+          "origin_building_number": "100",
+          "origin_post_code": "1000",
+          "origin_town_name": "Exampletown",
+          "origin_country": "be",
+          "sequence_type": "RCUR",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 9900,
+              "iban": "CH0000000000000000000",
+              "bic": "TESTCHB0XXX",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-SDD-ADDR",
+              "mandate_id": "MNDT-ADDR-1",
+              "mandate_sign_date": "2026-01-15",
+              "street_name": "Placeholder Lane",
+              "building_number": "42",
+              "floor_number": "5",
+              "post_code": "8000",
+              "town_name": "Exampletown",
+              "country": "CH",
+              "postal_address": ["Building B"],
+              "ultimate_debtor_name": "Jane Van Placeholder",
+              "remittance_information": "Non-EEA SDD with addresses"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-structured-remittance-scor",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "group_header": {
+        "message_id": "MSG-SDD-SCOR",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-SCOR",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 7500,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-SCOR",
+              "mandate_id": "MNDT-SCOR-1",
+              "mandate_sign_date": "2026-01-15",
+              "creditor_reference": "RF00987654",
+              "creditor_reference_type": "ISO"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-amendment-original-mandate-id",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "group_header": {
+        "message_id": "MSG-SDD-AMD-MNDT",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-AMD-MNDT",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "RCUR",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 3000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-AMD-1",
+              "mandate_id": "MNDT-NEW-001",
+              "mandate_sign_date": "2026-01-15",
+              "original_mandate_id": "MNDT-OLD-001"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-amendment-smnda-account-change",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "group_header": {
+        "message_id": "MSG-SDD-AMD-ACCT",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-AMD-ACCT",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "RCUR",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 3000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-AMD-2",
+              "mandate_id": "MNDT-KEEP-001",
+              "mandate_sign_date": "2026-01-15",
+              "amended_debtor_account": true,
+              "original_debtor_iban": "DE00000000000000000000"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-amendment-both-php-order-bug",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "expect_xsd_valid": false,
+      "group_header": {
+        "message_id": "MSG-SDD-AMD-BOTH",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-AMD-BOTH",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "RCUR",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 3000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-AMD-3",
+              "mandate_id": "MNDT-NEW-002",
+              "mandate_sign_date": "2026-01-15",
+              "original_mandate_id": "MNDT-OLD-002",
+              "amended_debtor_account": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-iban-only-notprovided",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "group_header": {
+        "message_id": "MSG-SDD-NOBIC",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-NOBIC",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": null,
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 2200,
+              "iban": "BE00000000000001",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-NOBIC",
+              "mandate_id": "MNDT-NOBIC",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-bank-profile-omit-ctrl-sum-and-agents",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.02",
+      "expect_xsd_valid": false,
+      "omit_group_header_control_sum": true,
+      "omit_agent_if_bic_missing": true,
+      "group_header": {
+        "message_id": "MSG-SDD-DK",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-DK",
+          "origin_iban": "DE00000000000000000000",
+          "origin_bic": null,
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "DE00ZZZ00000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 2200,
+              "iban": "DE00000000000000000001",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-SDD-DK",
+              "mandate_id": "MNDT-DK",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-facade-defaults-and-idempotency",
+      "fn": "direct_debit_facade",
+      "pain_format": "pain.008.001.09",
+      "group_header": {
+        "message_id": "MSG-SDD-FACADE",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": {
+        "firstCollection": {
+          "info": {
+            "id": "PMT-SDD-FAC-1",
+            "creditorName": "Example Corp",
+            "creditorAccountIBAN": "BE00000000000000",
+            "creditorAgentBIC": "TESTBEB0XXX",
+            "seqType": "RCUR",
+            "creditorId": "BE00ZZZ0000000001",
+            "dueDate": "2026-06-25"
+          },
+          "transfers": [
+            {
+              "amount": 1500,
+              "debtorIban": "BE00000000000001",
+              "debtorBic": "TESTBEB0",
+              "debtorName": "Jane Van Placeholder",
+              "debtorMandate": "MNDT-FAC-1",
+              "debtorMandateSignDate": "15.01.2026",
+              "remittanceInformation": "Facade collection 1"
+            },
+            {
+              "amount": 2500,
+              "debtorIban": "DE00000000000000000000",
+              "debtorBic": "TESTDEB0",
+              "debtorName": "Placeholder Holdings",
+              "debtorMandate": "MNDT-FAC-2",
+              "debtorMandateSignDate": "2026-02-01",
+              "remittanceInformation": "Facade collection 2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sdd-facade-default-due-date",
+      "fn": "direct_debit_facade",
+      "pain_format": "pain.008.001.09",
+      "verify_default_due_date_offset_days": 5,
+      "frozen_due_date": "2026-06-20",
+      "group_header": {
+        "message_id": "MSG-SDD-DEFDATE",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": {
+        "defaultDateCollection": {
+          "info": {
+            "id": "PMT-SDD-DEFDATE",
+            "creditorName": "Example Corp",
+            "creditorAccountIBAN": "BE00000000000000",
+            "creditorAgentBIC": "TESTBEB0XXX",
+            "seqType": "RCUR",
+            "creditorId": "BE00ZZZ0000000001"
+          },
+          "transfers": [
+            {
+              "amount": 1500,
+              "debtorIban": "BE00000000000001",
+              "debtorBic": "TESTBEB0",
+              "debtorName": "Jane Van Placeholder",
+              "debtorMandate": "MNDT-DEFDATE",
+              "debtorMandateSignDate": "2026-01-15",
+              "remittanceInformation": "Default due date plus 5 days"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "sdd-debtor-zero-building-floor-php-quirk",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "group_header": {
+        "message_id": "MSG-SDD-ADDR0",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-ADDR0",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "origin_street_name": "Placeholder Lane",
+          "origin_building_number": "0",
+          "origin_country": "BE",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-ADDR0",
+              "mandate_id": "MNDT-ADDR0",
+              "mandate_sign_date": "2026-01-15",
+              "street_name": "Placeholder Lane",
+              "building_number": "0",
+              "floor_number": "0",
+              "post_code": "1000",
+              "town_name": "Exampletown",
+              "country": "BE"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-empty-payment-block-php-bug",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "expect_xsd_valid": false,
+      "group_header": {
+        "message_id": "MSG-SDD-EMPTY",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-EMPTY",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": []
+        }
+      ]
+    },
+    {
+      "id": "sdd-missing-mandate-id-php-bug",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.001.09",
+      "expect_xsd_valid": false,
+      "group_header": {
+        "message_id": "MSG-SDD-NOMNDT",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-NOMNDT",
+          "origin_iban": "BE00000000000000",
+          "origin_bic": "TESTBEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "OOFF",
+          "creditor_id": "BE00ZZZ0000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1000,
+              "iban": "BE00000000000001",
+              "bic": "TESTBEB0",
+              "name": "Jane Van Placeholder",
+              "end_to_end_id": "E2E-SDD-NOMNDT",
+              "mandate_sign_date": "2026-01-15"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sdd-pain00800302-amendment-smnda-php-bug",
+      "fn": "direct_debit",
+      "pain_format": "pain.008.003.02",
+      "expect_xsd_valid": false,
+      "group_header": {
+        "message_id": "MSG-SDD-V3-SMNDA",
+        "initiating_party_name": "Example Corp"
+      },
+      "payments": [
+        {
+          "id": "PMT-SDD-V3-SMNDA",
+          "origin_iban": "DE00000000000000000000",
+          "origin_bic": "TESTDEB0XXX",
+          "origin_name": "Example Corp",
+          "sequence_type": "RCUR",
+          "creditor_id": "DE00ZZZ00000000001",
+          "due_date": "2026-06-25",
+          "transfers": [
+            {
+              "amount": 1500,
+              "iban": "DE00000000000000000001",
+              "bic": "TESTDEB0",
+              "name": "Placeholder Holdings",
+              "end_to_end_id": "E2E-V3-SMNDA",
+              "mandate_id": "MNDT-V3-SMNDA",
+              "mandate_sign_date": "2026-01-15",
+              "amended_debtor_account": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

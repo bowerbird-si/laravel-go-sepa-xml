@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "id": "format-parse-pain00100109",
+      "fn": "message_format_parse",
+      "input": "pain.001.001.09"
+    },
+    {
+      "id": "format-parse-pain00800302",
+      "fn": "message_format_parse",
+      "input": "pain.008.003.02"
+    },
+    {
+      "id": "format-parse-uppercase-case-insensitive",
+      "fn": "message_format_parse",
+      "input": "PAIN.001.001.09"
+    },
+    {
+      "id": "format-parse-unsupported-wellformed",
+      "fn": "message_format_parse",
+      "input": "pain.001.001.99"
+    },
+    {
+      "id": "format-supported-list",
+      "fn": "message_format_list"
+    },
+    {
+      "id": "amount-format-boundaries",
+      "fn": "amount_format",
+      "amounts": [0, 1, 10, 99, 100, 12345, 100000, 99999999999]
+    },
+    {
+      "id": "sanitize-basic-latin-preserved",
+      "fn": "sanitize",
+      "input": "AZaz09 / - ? : ( ) . , ' +"
+    },
+    {
+      "id": "sanitize-german-umlauts-and-eszett",
+      "fn": "sanitize",
+      "input": "Äpfel Öl Über Bäckerei Größe Straße"
+    },
+    {
+      "id": "sanitize-common-european-diacritics",
+      "fn": "sanitize",
+      "input": "Café Élodie Façade Niño Ångström"
+    },
+    {
+      "id": "sanitize-disallowed-symbols-to-space",
+      "fn": "sanitize",
+      "input": "Hello@World#100%!_[]*&\n\t"
+    },
+    {
+      "id": "sanitize-custom-and-disabled-and-reset",
+      "fn": "sanitize_modes",
+      "input": "Café #1"
+    },
+    {
+      "id": "group-header-test-flag-metadata",
+      "fn": "group_header_test_flag",
+      "message_id": "MSG-TEST-FLAG",
+      "name": "Example Corp"
+    }
+  ]
+}
