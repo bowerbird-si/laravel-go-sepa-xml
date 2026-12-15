@@ -415,22 +415,50 @@ func (w *documentWriter) paymentType(priority InstructionPriority, level Service
 }
 
 func exceedsTimeFormatLimit(layout string, zoneLen, maxBytes int) bool {
-	// Worst-case non-zone expansion in Go's time.Format is "Monday" (6->9 bytes) or "Jan"/"MST".
-	// Guard against integer overflow and zone-name expansion bombs before calling Format.
 	if len(layout) > maxBytes {
 		return true
 	}
-	mstCount := strings.Count(layout, "MST")
-	if mstCount > 0 && zoneLen > 3 {
-		extra := zoneLen - 3
-		if extra > maxBytes/mstCount {
-			return true
+	est := len(layout)
+	for i := 0; i < len(layout); {
+		switch {
+		case strings.HasPrefix(layout[i:], "Monday"):
+			est += 3 // "Wednesday" (9) - "Monday" (6)
+			i += 6
+		case strings.HasPrefix(layout[i:], "January"):
+			est += 2 // "September" (9) - "January" (7)
+			i += 7
+		case strings.HasPrefix(layout[i:], "MST"):
+			if zoneLen > 3 {
+				extra := zoneLen - 3
+				if extra > maxBytes-est {
+					return true
+				}
+				est += extra
+			}
+			i += 3
+		case strings.HasPrefix(layout[i:], "2006"):
+			i += 4
+		case strings.HasPrefix(layout[i:], "15"),
+			strings.HasPrefix(layout[i:], "01"),
+			strings.HasPrefix(layout[i:], "02"),
+			strings.HasPrefix(layout[i:], "03"),
+			strings.HasPrefix(layout[i:], "04"),
+			strings.HasPrefix(layout[i:], "05"),
+			strings.HasPrefix(layout[i:], "06"),
+			strings.HasPrefix(layout[i:], "07"):
+			i += 2
+		case layout[i] >= '1' && layout[i] <= '5':
+			// Single-digit month/day/hour/minute/second tokens can expand from 1 to 2 bytes.
+			est++
+			i++
+		default:
+			i++
 		}
-		if len(layout)+mstCount*extra > maxBytes {
+		if est > maxBytes {
 			return true
 		}
 	}
-	return false
+	return est > maxBytes
 }
 
 func (w *documentWriter) dueDate(tag string, date Date, layout string, wrapped bool) {

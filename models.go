@@ -375,8 +375,7 @@ func (p payment[T]) preflight(maxBytes int) *Error {
 func (p payment[T]) snapshot() payment[T] {
 	p.copyPointers()
 	p.currency = clonePointer(p.currency)
-	// Direct debit creditor postal addresses never emit AdrLine elements.
-	p.creditorAddress.Lines = nil
+	p.creditorAddress.Lines = append([]string(nil), p.creditorAddress.Lines...)
 	transactions := make([]T, len(p.transactions))
 	for i, t := range p.transactions {
 		transactions[i] = t.snapshot()

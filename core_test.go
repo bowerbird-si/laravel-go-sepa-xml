@@ -102,7 +102,7 @@ func TestLimits(t *testing.T) {
 	_, err = ValidateXML(double, f.Format(), WithValidationLimits(Limits{MaxPaymentBlocks: 1}))
 	requireError(t, err, ErrLimitExceeded, "PmtInf")
 	_, err = ValidateXML(data, f.Format(), WithValidationLimits(Limits{MaxStringBytes: 16}))
-	requireError(t, err, ErrLimitExceeded, "XML")
+	requireError(t, err, ErrLimitExceeded, "CreDtTm")
 	longFieldXML := strings.Replace(data, "<MsgId>", "<MsgId>"+strings.Repeat("A", 120), 1)
 	_, err = ValidateXML(longFieldXML, f.Format(), WithValidationLimits(Limits{MaxStringBytes: 100}))
 	requireError(t, err, ErrLimitExceeded, "MsgId")
@@ -437,12 +437,27 @@ func TestSecurityHardeningAndStrictRules(t *testing.T) {
 		badReplace.Transactions = []CreditTransferTransaction{tx}
 		requireError(t, b.ReplacePayment("batch", badReplace), ErrLimitExceeded, "AdrLine")
 
-		// Oversized ignored creditor address lines on direct debit are also rejected pre-snapshot.
+		// Oversized ignored creditor address lines on direct debit are also rejected pre-snapshot,
+		// while valid creditor address lines stay preserved in builder snapshots without emitting XML.
 		dh, dp, dt := fixtureDebit()
 		dp.CreditorAddress.Lines = make([]string, maxInputAddressLines+1)
 		dp.Transactions = []DirectDebitTransaction{dt}
 		df := NewDirectDebitFile(dh)
 		requireError(t, df.AddPayment(dp), ErrLimitExceeded, "AdrLine")
+
+		dpOK := dp
+		dpOK.CreditorAddress.Lines = []string{"Suite 10"}
+		db := NewDirectDebitBuilder(dh)
+		mustFixture(t, db.AddPayment("sdd", dpOK))
+		gotPayment, ok := db.Payment("sdd")
+		if !ok || len(gotPayment.CreditorAddress.Lines) != 1 || gotPayment.CreditorAddress.Lines[0] != "Suite 10" {
+			t.Fatalf("DirectDebitBuilder.Payment dropped accepted creditor address lines: %+v", gotPayment.CreditorAddress.Lines)
+		}
+		ddXML, err := db.RenderXML()
+		mustFixture(t, err)
+		if strings.Contains(ddXML, "Suite 10") {
+			t.Fatal("creditor AdrLine must not be emitted on direct debit")
+		}
 
 		// Oversized field byte length rejected at AddTransaction before snapshot.
 		tx2 := CreditTransferTransaction{Transaction: Transaction{Counterparty: Party{Name: strings.Repeat("A", 65), IBAN: "BE00000000000001"}, AmountCents: 100}}
@@ -468,6 +483,12 @@ func TestSecurityHardeningAndStrictRules(t *testing.T) {
 		p3.DueDateFormat = strings.Repeat("2006", 30)
 		_, err = creditXML(t, h3, p3, tx3, WithLimits(Limits{MaxStringBytes: 64}))
 		requireError(t, err, ErrLimitExceeded, "DueDateFormat")
+
+		// Expanding non-zone token ("Monday" -> "Wednesday") caught before time.Format allocates.
+		h4, p4, tx4 := fixtureCredit()
+		p4.DueDateFormat = strings.Repeat("Monday", 5) // 30 bytes input -> 45 bytes formatted
+		_, err = creditXML(t, h4, p4, tx4, WithLimits(Limits{MaxStringBytes: 32}))
+		requireError(t, err, ErrLimitExceeded, "ReqdExctnDt")
 	})
 
 	t.Run("lexical XML declaration, reserved namespaces, surrogate refs, and token caps", func(t *testing.T) {
@@ -476,15 +497,26 @@ func TestSecurityHardeningAndStrictRules(t *testing.T) {
 		mustFixture(t, err)
 		f := DefaultCreditTransferFormat()
 
-		// Malformed XML declarations.
+		// Malformed XML declarations and PI target mismatches.
 		for _, badDecl := range []string{
 			strings.Replace(data, `<?xml version="1.0" encoding="UTF-8"?>`, `<?xml encoding="UTF-8"?>`, 1),
 			strings.Replace(data, `<?xml version="1.0" encoding="UTF-8"?>`, `<?xml version="1.1" encoding="UTF-8"?>`, 1),
 			strings.Replace(data, `<?xml version="1.0" encoding="UTF-8"?>`, `<?xml version="1.0" encoding="ISO-8859-1"?>`, 1),
 			strings.Replace(data, `<?xml version="1.0" encoding="UTF-8"?>`, `<?XML version="1.0" encoding="UTF-8"?>`, 1),
+			strings.Replace(data, `<?xml version="1.0" encoding="UTF-8"?>`, `<?xml=1?>`, 1),
+			strings.Replace(data, `<?xml version="1.0" encoding="UTF-8"?>`, `<?xml/?>`, 1),
 		} {
 			assertSchema(t, badDecl, f, false)
 		}
+
+		// Adjacent attributes without required XML 1.0 whitespace separator.
+		noAttrSpace := strings.Replace(data, `" xmlns:xsi=`, `"xmlns:xsi=`, 1)
+		assertSchema(t, noAttrSpace, f, false)
+
+		// All-whitespace character-data run capped before decoder allocation.
+		hugeWhitespace := strings.Replace(data, "<CstmrCdtTrfInitn>", strings.Repeat(" ", 1000)+"<CstmrCdtTrfInitn>", 1)
+		_, err = ValidateXML(hugeWhitespace, f, WithValidationLimits(Limits{MaxStringBytes: 64}))
+		requireError(t, err, ErrLimitExceeded, "XML")
 
 		// Reserved / illegal namespace bindings.
 		for _, badNS := range []string{
@@ -542,15 +574,31 @@ func TestSecurityHardeningAndStrictRules(t *testing.T) {
 		assertSchema(t, overTx, f, true)
 		assertSchema(t, overTx, f, false, WithPaymentPolicy(true))
 
-		// Aggregate ceiling checked even when GrpHdr/CtrlSum is omitted.
+		// Base ISO aggregate 18-digit precision ceiling checked even when GrpHdr/CtrlSum is omitted
+		// and every individual transaction amount is valid in base ISO mode.
 		noGrpSum, err := creditXML(t, h, p, tx, WithOmitGroupHeaderControlSum(true))
 		mustFixture(t, err)
-		// Construct a document whose two payment blocks sum to 10_000_000_000_000_000.00 (> MaxControlSumCents).
 		p1 := strings.Replace(noGrpSum, "<NbOfTxs>1</NbOfTxs>\n      <InitgPty>", "<NbOfTxs>2</NbOfTxs>\n      <InitgPty>", 1)
 		block := p1[strings.Index(p1, "    <PmtInf>"):strings.Index(p1, "  </CstmrCdtTrfInitn>")]
-		hugeBlock := strings.ReplaceAll(block, "123.45", "6000000000000000.00")
-		overAggregate := p1[:strings.Index(p1, "    <PmtInf>")] + hugeBlock + hugeBlock + "  </CstmrCdtTrfInitn>\n</Document>\n"
-		assertSchema(t, overAggregate, f, false, WithPaymentPolicy(true))
+		// 9999999999999.99999 (18 digits, valid base ISO) + 0.00002 (valid base ISO) = 10000000000000.00001 (19 digits -> arithmetic.ceiling).
+		blockA := strings.ReplaceAll(block, "123.45", "9999999999999.99999")
+		blockB := strings.ReplaceAll(block, "123.45", "0.00002")
+		overBaseISO := p1[:strings.Index(p1, "    <PmtInf>")] + blockA + blockB + "  </CstmrCdtTrfInitn>\n</Document>\n"
+		verdict, err := ValidateXML(overBaseISO, f)
+		mustFixture(t, err)
+		if verdict.Valid || len(verdict.Errors) == 0 || verdict.Errors[0].Rule() != "arithmetic.ceiling" {
+			t.Fatalf("expected arithmetic.ceiling on 19-digit base ISO sum, got valid=%t errors=%v", verdict.Valid, verdict.Errors)
+		}
+
+		// Direct payment-policy aggregate ceiling check on complete() with valid individual cents.
+		v := schemaValidator{paymentPolicy: true}
+		overCap, _ := scaledDecimal("10000000000000000.00", 5)
+		v.complete(elementRule{total: documentTotal}, "/Document/CstmrCdtTrfInitn", "", schemaTotals{
+			actualCount: 2, count: 2, hasCount: true, actualSum: overCap,
+		})
+		if len(v.violations) != 1 || v.violations[0].Rule() != "arithmetic.ceiling" {
+			t.Fatalf("expected arithmetic.ceiling on payment-policy aggregate, got %v", v.violations)
+		}
 	})
 
 	t.Run("strict EPC caps postal AdrLine at 2 while base ISO allows up to 7", func(t *testing.T) {
@@ -602,6 +650,31 @@ func TestSecurityHardeningAndStrictRules(t *testing.T) {
 		mustFixture(t, err)
 		if verdict.Valid {
 			t.Fatal("expected base ISO schema validator to flag omitted DK agent")
+		}
+	})
+
+	t.Run("builder RenderXML succeeds with 32-byte MaxStringBytes and with custom DueDateFormat", func(t *testing.T) {
+		h, p, tx := fixtureCredit()
+		p.Transactions = []CreditTransferTransaction{tx}
+		b := NewCreditTransferBuilder(h, WithLimits(Limits{MaxStringBytes: 32}))
+		mustFixture(t, b.AddPayment("tight", p))
+		mustFixture(t, b.Validate())
+		xmlOut, err := b.RenderXML()
+		mustFixture(t, err)
+		if !strings.Contains(xmlOut, "urn:iso:std:iso:20022:tech:xsd:pain.001.001.09") {
+			t.Fatal("missing ISO namespace in 32-byte field limit render")
+		}
+
+		pCustom := p
+		pCustom.DueDate, err = ParseDate("2026-06-20")
+		mustFixture(t, err)
+		pCustom.DueDateFormat = "02.01.2006"
+		bCustom := NewCreditTransferBuilder(h)
+		mustFixture(t, bCustom.AddPayment("custom-date", pCustom))
+		customXML, err := bCustom.RenderXML()
+		mustFixture(t, err)
+		if !strings.Contains(customXML, "<Dt>20.06.2026</Dt>") {
+			t.Fatalf("expected custom due date format, got:\n%s", customXML)
 		}
 	})
 

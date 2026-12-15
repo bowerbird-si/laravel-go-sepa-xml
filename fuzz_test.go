@@ -111,6 +111,11 @@ func FuzzRenderAndValidateXML(f *testing.F) {
 	f.Add("Café Montréal", int64(1), true)
 	f.Add("<!DOCTYPE Document [<!ENTITY x SYSTEM 'urn:test'>]>", int64(MaxAmountCents), true)
 	f.Add(`<?xml encoding="UTF-8"?><Document/>`, int64(100), false)
+	f.Add(`<?xml version="1.0" encoding="UTF-8"?>`+"\n"+
+		`<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pain.001.001.09" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`+
+		`<CstmrCdtTrfInitn><GrpHdr><MsgId>M1</MsgId><CreDtTm>2026-06-15T10:30:00+00:00</CreDtTm><NbOfTxs>1</NbOfTxs><CtrlSum>1.00</CtrlSum><InitgPty><Nm>Example Corp</Nm></InitgPty></GrpHdr>`+
+		`<PmtInf><PmtInfId>P1</PmtInfId><PmtMtd>TRF</PmtMtd><NbOfTxs>1</NbOfTxs><CtrlSum>1.00</CtrlSum><PmtTpInf><SvcLvl><Cd>SEPA</Cd></SvcLvl></PmtTpInf><ReqdExctnDt><Dt>2026-06-20</Dt></ReqdExctnDt><Dbtr><Nm>Example Corp</Nm></Dbtr><DbtrAcct><Id><IBAN>BE00000000000000</IBAN></Id><Ccy>EUR</Ccy></DbtrAcct><DbtrAgt><FinInstnId><BICFI>TESTBEB0XXX</BICFI></FinInstnId></DbtrAgt><ChrgBr>SLEV</ChrgBr>`+
+		`<CdtTrfTxInf><PmtId><EndToEndId>E1</EndToEndId></PmtId><Amt><InstdAmt Ccy="EUR">1.00</InstdAmt></Amt><CdtrAgt><FinInstnId><BICFI>TESTBEB0</BICFI></FinInstnId></CdtrAgt><Cdtr><Nm>Jane Van Placeholder</Nm></Cdtr><CdtrAcct><Id><IBAN>BE00000000000001</IBAN></Id></CdtrAcct></CdtTrfTxInf></PmtInf></CstmrCdtTrfInitn></Document>`, int64(100), false)
 	f.Fuzz(func(t *testing.T, input string, cents int64, debit bool) {
 		limits := Limits{MaxStringBytes: 512, MaxXMLBytes: 16 * 1024}
 		var (

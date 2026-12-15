@@ -428,11 +428,11 @@ func (v *schemaValidator) attributes(start xml.StartElement, rule elementRule, p
 		}
 		switch {
 		case a.Name.Space == "xmlns" || a.Name.Space == "" && a.Name.Local == "xmlns":
-			if len(a.Value) > v.limits.MaxStringBytes {
+			if len(a.Value) > maxMetadataAttrBytes(v.limits.MaxStringBytes) {
 				v.err = problem(ErrLimitExceeded, "xmlns", "namespace attribute exceeds the byte limit")
 			}
 		case rule.name == "Document" && a.Name.Space == xsiNamespace && a.Name.Local == "schemaLocation":
-			if len(a.Value) > v.limits.MaxStringBytes {
+			if len(a.Value) > maxMetadataAttrBytes(v.limits.MaxStringBytes) {
 				v.err = problem(ErrLimitExceeded, "schemaLocation", "attribute exceeds the byte limit")
 			}
 		case rule.currency != nil && !hasCurrency && a.Name.Space == "" && a.Name.Local == "Ccy":
@@ -564,7 +564,7 @@ func (v *schemaValidator) complete(rule elementRule, path, text string, totals s
 		if totals.count != totals.actualCount {
 			v.fail(headerPath+"/NbOfTxs", "arithmetic.count", "declared transaction count differs from actual count")
 		}
-		if totals.actualSum != nil && totals.actualSum.Cmp(maxAggregateScaled(v.paymentPolicy)) > 0 {
+		if totals.actualSum != nil && exceedsAggregateCeiling(totals.actualSum, v.paymentPolicy) {
 			v.fail(headerPath+"/CtrlSum", "arithmetic.ceiling", "aggregate control sum exceeds the maximum allowed total")
 		}
 		if totals.sum != nil && (totals.actualSum == nil || totals.sum.Cmp(totals.actualSum) != 0) {
@@ -708,15 +708,31 @@ func scaledDecimal(s string, scale int) (*big.Int, bool) {
 var (
 	// Scale-5 representation of 9999999999999999.99 (18 total digits, 2 decimal places).
 	maxPaymentAggregateScaled, _ = new(big.Int).SetString("999999999999999999000", 10)
-	// Scale-5 representation of 9999999999999.99999 / 18 total digits upper bound.
-	maxISOAggregateScaled, _ = new(big.Int).SetString("99999999999999999900000", 10)
 )
 
-func maxAggregateScaled(paymentPolicy bool) *big.Int {
-	if paymentPolicy {
-		return maxPaymentAggregateScaled
+func exceedsAggregateCeiling(sum *big.Int, paymentPolicy bool) bool {
+	if sum.Sign() < 0 {
+		return true
 	}
-	return maxISOAggregateScaled
+	if paymentPolicy {
+		return sum.Cmp(maxPaymentAggregateScaled) > 0
+	}
+	// Base ISO DecimalNumber permits at most 18 total significant digits (whole + fractional without trailing fractional zeros).
+	digits := sum.String()
+	if len(digits) <= 5 {
+		digits = strings.Repeat("0", 6-len(digits)) + digits
+	}
+	whole := strings.TrimLeft(digits[:len(digits)-5], "0")
+	frac := strings.TrimRight(digits[len(digits)-5:], "0")
+	return len(whole)+len(frac) > 18
+}
+
+func maxMetadataAttrBytes(maxStringBytes int) int {
+	const minEnvelopeMetadataBytes = 256
+	if maxStringBytes < minEnvelopeMetadataBytes {
+		return minEnvelopeMetadataBytes
+	}
+	return maxStringBytes
 }
 
 func controlSumCheck(paymentPolicy bool) fieldCheck {
@@ -757,7 +773,8 @@ const (
 // prescanXML enforces lexical bounds and XML 1.0 / Namespaces 1.0 constraints on raw input bytes
 // before encoding/xml allocates tokens, attributes, or unescaped character strings.
 func prescanXML(raw string, limits Limits) ([]ValidationError, *Error) {
-	maxTagBytes := limits.MaxStringBytes*8 + 256
+	metaLimit := maxMetadataAttrBytes(limits.MaxStringBytes)
+	maxTagBytes := metaLimit*8 + 256
 	if maxTagBytes <= 0 || maxTagBytes > limits.MaxXMLBytes {
 		maxTagBytes = limits.MaxXMLBytes
 	}
@@ -770,7 +787,6 @@ func prescanXML(raw string, limits Limits) ([]ValidationError, *Error) {
 	for i < n {
 		if raw[i] != '<' {
 			start := i
-			hasNonSpace := false
 			for i < n && raw[i] != '<' {
 				b := raw[i]
 				if b == ']' && i+2 < n && raw[i+1] == ']' && raw[i+2] == '>' {
@@ -781,17 +797,13 @@ func prescanXML(raw string, limits Limits) ([]ValidationError, *Error) {
 					if !ok {
 						return []ValidationError{{"/Document", "xml.charref", "invalid or forbidden XML character reference"}}, nil
 					}
-					hasNonSpace = true
 					if next-start > maxTextBytes {
 						return nil, problem(ErrLimitExceeded, "XML", "character data exceeds the byte limit")
 					}
 					i = next
 					continue
 				}
-				if b != ' ' && b != '\t' && b != '\r' && b != '\n' {
-					hasNonSpace = true
-				}
-				if hasNonSpace && i-start+1 > maxTextBytes {
+				if i-start+1 > maxTextBytes {
 					return nil, problem(ErrLimitExceeded, "XML", "character data exceeds the byte limit")
 				}
 				i++
@@ -826,16 +838,20 @@ func prescanXML(raw string, limits Limits) ([]ValidationError, *Error) {
 				return []ValidationError{{"/Document", "xml.syntax", "unterminated processing instruction"}}, nil
 			}
 			body := raw[i+2 : i+2+end]
-			if len(body) > limits.MaxStringBytes {
+			if len(body) > metaLimit {
 				return nil, problem(ErrLimitExceeded, "XML", "processing instruction exceeds the byte limit")
 			}
-			targetEnd := 0
-			for targetEnd < len(body) && !isXMLSpaceByte(body[targetEnd]) {
-				targetEnd++
+			targetEnd, ok := scanXMLNameEnd(body)
+			if !ok {
+				return []ValidationError{{"/Document", "xml.syntax", "malformed processing instruction target"}}, nil
 			}
 			target := body[:targetEnd]
+			rest := body[targetEnd:]
+			if len(rest) > 0 && !isXMLSpaceByte(rest[0]) {
+				return []ValidationError{{"/Document", "xml.syntax", "malformed processing instruction"}}, nil
+			}
 			if strings.EqualFold(target, "xml") {
-				if i != 0 || target != "xml" || !validXMLDeclaration(body[targetEnd:]) {
+				if i != 0 || target != "xml" || !validXMLDeclaration(rest) {
 					return []ValidationError{{"/Document", "xml.declaration", "malformed or misplaced XML declaration"}}, nil
 				}
 			}
@@ -850,7 +866,7 @@ func prescanXML(raw string, limits Limits) ([]ValidationError, *Error) {
 			}
 			i = i + 2 + end + 1
 		default:
-			next, violations, err := scanStartTag(raw, i, maxTagBytes, limits.MaxStringBytes)
+			next, violations, err := scanStartTag(raw, i, maxTagBytes, limits.MaxStringBytes, metaLimit)
 			if err != nil {
 				return nil, err
 			}
@@ -861,6 +877,27 @@ func prescanXML(raw string, limits Limits) ([]ValidationError, *Error) {
 		}
 	}
 	return nil, nil
+}
+
+func scanXMLNameEnd(s string) (int, bool) {
+	if len(s) == 0 {
+		return 0, false
+	}
+	// XML 1.0 NameStartChar: ASCII letter, '_', ':', or non-ASCII UTF-8 leading byte (>= 0x80).
+	b0 := s[0]
+	if !(asciiLetter(b0) || b0 == '_' || b0 == ':' || b0 >= 0x80) {
+		return 0, false
+	}
+	i := 1
+	for i < len(s) {
+		b := s[i]
+		if asciiLetter(b) || asciiDigit(b) || b == '_' || b == ':' || b == '-' || b == '.' || b >= 0x80 {
+			i++
+			continue
+		}
+		break
+	}
+	return i, true
 }
 
 func isXMLSpaceByte(b byte) bool {
@@ -975,7 +1012,7 @@ func validXMLDeclaration(rest string) bool {
 	return i == n
 }
 
-func scanStartTag(raw string, start, maxTagBytes, maxStringBytes int) (int, []ValidationError, *Error) {
+func scanStartTag(raw string, start, maxTagBytes, maxStringBytes, metaLimit int) (int, []ValidationError, *Error) {
 	n := len(raw)
 	limit := start + maxTagBytes
 	if limit > n {
@@ -990,10 +1027,13 @@ func scanStartTag(raw string, start, maxTagBytes, maxStringBytes int) (int, []Va
 		i++
 	}
 	attrs := 0
+	needSpace := false
 	for i < limit {
+		wsStart := i
 		for i < limit && isXMLSpaceByte(raw[i]) {
 			i++
 		}
+		hadSpace := i > wsStart
 		if i >= limit {
 			break
 		}
@@ -1006,6 +1046,9 @@ func scanStartTag(raw string, start, maxTagBytes, maxStringBytes int) (int, []Va
 			}
 			return 0, []ValidationError{{"/Document", "xml.syntax", "malformed empty-element tag"}}, nil
 		}
+		if needSpace && !hadSpace {
+			return 0, []ValidationError{{"/Document", "xml.syntax", "missing whitespace between XML attributes"}}, nil
+		}
 		attrs++
 		if attrs > maxXMLAttributes {
 			return 0, nil, problem(ErrLimitExceeded, "XML", "element exceeds the attribute count limit")
@@ -1015,8 +1058,8 @@ func scanStartTag(raw string, start, maxTagBytes, maxStringBytes int) (int, []Va
 			i++
 		}
 		attrName := raw[nameStart:i]
-		if len(attrName) == 0 || len(attrName) > maxStringBytes {
-			if len(attrName) > maxStringBytes {
+		if len(attrName) == 0 || len(attrName) > metaLimit {
+			if len(attrName) > metaLimit {
 				return 0, nil, problem(ErrLimitExceeded, "XML", "attribute name exceeds the byte limit")
 			}
 			return 0, []ValidationError{{"/Document", "xml.syntax", "malformed attribute"}}, nil
@@ -1036,6 +1079,11 @@ func scanStartTag(raw string, start, maxTagBytes, maxStringBytes int) (int, []Va
 		}
 		quote := raw[i]
 		i++
+		valLimit := maxStringBytes
+		isMetaAttr := attrName == "xmlns" || strings.HasPrefix(attrName, "xmlns:") || strings.HasSuffix(attrName, ":schemaLocation")
+		if isMetaAttr {
+			valLimit = metaLimit
+		}
 		valStart := i
 		for i < limit && raw[i] != quote {
 			if raw[i] == '<' {
@@ -1046,13 +1094,13 @@ func scanStartTag(raw string, start, maxTagBytes, maxStringBytes int) (int, []Va
 				if !ok || next > limit {
 					return 0, []ValidationError{{"/Document", "xml.charref", "invalid or forbidden XML character reference"}}, nil
 				}
-				if next-valStart > maxStringBytes {
+				if next-valStart > valLimit {
 					return 0, nil, problem(ErrLimitExceeded, "XML", "attribute exceeds the byte limit")
 				}
 				i = next
 				continue
 			}
-			if i-valStart+1 > maxStringBytes {
+			if i-valStart+1 > valLimit {
 				return 0, nil, problem(ErrLimitExceeded, "XML", "attribute exceeds the byte limit")
 			}
 			i++
@@ -1062,6 +1110,7 @@ func scanStartTag(raw string, start, maxTagBytes, maxStringBytes int) (int, []Va
 		}
 		rawVal := raw[valStart:i]
 		i++
+		needSpace = true
 		if attrName == "xmlns" || strings.HasPrefix(attrName, "xmlns:") {
 			if !validNamespaceBinding(attrName, unescapeBasicEntities(rawVal)) {
 				return 0, []ValidationError{{"/Document", "xml.namespace", "invalid or reserved XML namespace binding"}}, nil
