@@ -63,14 +63,14 @@ func (f MessageFormat) Variant() int { return f.variant }
 // Version returns the two-digit version as an integer.
 func (f MessageFormat) Version() int { return f.version }
 
-// IsCreditTransfer reports whether f is a pain.001 message.
+// IsCreditTransfer reports whether f is a lowercase pain.001 message.
 func (f MessageFormat) IsCreditTransfer() bool {
-	return f.subtype == 1 && strings.EqualFold(f.Type(), "pain")
+	return f.subtype == 1 && f.Type() == "pain"
 }
 
-// IsDirectDebit reports whether f is a pain.008 message.
+// IsDirectDebit reports whether f is a lowercase pain.008 message.
 func (f MessageFormat) IsDirectDebit() bool {
-	return f.subtype == 8 && strings.EqualFold(f.Type(), "pain")
+	return f.subtype == 8 && f.Type() == "pain"
 }
 
 // IsSupported reports whether f is in the rendering and validation catalogue.

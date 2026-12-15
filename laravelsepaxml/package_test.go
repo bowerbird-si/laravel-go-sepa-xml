@@ -232,6 +232,22 @@ func TestConfigValidationAndDirectFiles(t *testing.T) {
 	})}}); !errors.Is(err, sepaxml.ErrInvalidArgument) {
 		t.Fatalf("negative limit: got %v, want ErrInvalidArgument", err)
 	}
+	if _, err := laravel.New(laravel.Options{Packages: []laravel.Package{laravelsepaxml.New(laravelsepaxml.Config{
+		InitiatingPartyName: "Bad\xffUTF8",
+	})}}); !errors.Is(err, sepaxml.ErrInvalidEncoding) {
+		t.Fatalf("invalid UTF-8 default name: got %v, want ErrInvalidEncoding", err)
+	}
+	if _, err := laravel.New(laravel.Options{Packages: []laravel.Package{laravelsepaxml.New(laravelsepaxml.Config{
+		InitiatingPartyID: "ORG\x001",
+	})}}); !errors.Is(err, sepaxml.ErrInvalidXMLCharacter) {
+		t.Fatalf("control char default ID: got %v, want ErrInvalidXMLCharacter", err)
+	}
+	if _, err := laravel.New(laravel.Options{Packages: []laravel.Package{laravelsepaxml.New(laravelsepaxml.Config{
+		Limits:              sepaxml.Limits{MaxStringBytes: 8},
+		InitiatingPartyName: "Oversized Corp",
+	})}}); !errors.Is(err, sepaxml.ErrLimitExceeded) {
+		t.Fatalf("oversized default name: got %v, want ErrLimitExceeded", err)
+	}
 
 	app, err := laravel.New(laravel.Options{
 		Packages: []laravel.Package{laravelsepaxml.New(laravelsepaxml.Config{

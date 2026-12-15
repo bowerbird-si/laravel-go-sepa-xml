@@ -102,7 +102,10 @@ func TestLimits(t *testing.T) {
 	_, err = ValidateXML(double, f.Format(), WithValidationLimits(Limits{MaxPaymentBlocks: 1}))
 	requireError(t, err, ErrLimitExceeded, "PmtInf")
 	_, err = ValidateXML(data, f.Format(), WithValidationLimits(Limits{MaxStringBytes: 16}))
-	requireError(t, err, ErrLimitExceeded, "CreDtTm")
+	requireError(t, err, ErrLimitExceeded, "XML")
+	longFieldXML := strings.Replace(data, "<MsgId>", "<MsgId>"+strings.Repeat("A", 120), 1)
+	_, err = ValidateXML(longFieldXML, f.Format(), WithValidationLimits(Limits{MaxStringBytes: 100}))
+	requireError(t, err, ErrLimitExceeded, "MsgId")
 }
 
 func TestSanitizerBoundaryAndPrivacy(t *testing.T) {
@@ -415,4 +418,203 @@ func TestLegacyOrganizationAndConvenienceRemittance(t *testing.T) {
 	if strings.Count(data, "<RmtInf>") != 1 || !strings.Contains(data, "<Issr>ISO</Issr>") || strings.Contains(data, "<Ustrd>") {
 		t.Fatal("optional remittance or structured reference precedence was lost")
 	}
+}
+
+func TestSecurityHardeningAndStrictRules(t *testing.T) {
+	t.Run("preflight bounds address lines and field sizes before snapshot", func(t *testing.T) {
+		h, p, tx := fixtureCredit()
+		tx.Address.Lines = make([]string, maxInputAddressLines+1)
+		p.Transactions = []CreditTransferTransaction{tx}
+		f := NewCreditTransferFile(h)
+		requireError(t, f.AddPayment(p), ErrLimitExceeded, "AdrLine")
+
+		b := NewCreditTransferBuilder(h)
+		requireError(t, b.AddPayment("batch", p), ErrLimitExceeded, "AdrLine")
+		p.Transactions = nil
+		mustFixture(t, b.AddPayment("batch", p))
+		requireError(t, b.AddTransaction("batch", tx), ErrLimitExceeded, "AdrLine")
+		badReplace := p
+		badReplace.Transactions = []CreditTransferTransaction{tx}
+		requireError(t, b.ReplacePayment("batch", badReplace), ErrLimitExceeded, "AdrLine")
+
+		// Oversized ignored creditor address lines on direct debit are also rejected pre-snapshot.
+		dh, dp, dt := fixtureDebit()
+		dp.CreditorAddress.Lines = make([]string, maxInputAddressLines+1)
+		dp.Transactions = []DirectDebitTransaction{dt}
+		df := NewDirectDebitFile(dh)
+		requireError(t, df.AddPayment(dp), ErrLimitExceeded, "AdrLine")
+
+		// Oversized field byte length rejected at AddTransaction before snapshot.
+		tx2 := CreditTransferTransaction{Transaction: Transaction{Counterparty: Party{Name: strings.Repeat("A", 65), IBAN: "BE00000000000001"}, AmountCents: 100}}
+		b2 := NewCreditTransferBuilder(h, WithLimits(Limits{MaxStringBytes: 64}))
+		mustFixture(t, b2.AddPayment("batch", p))
+		requireError(t, b2.AddTransaction("batch", tx2), ErrLimitExceeded, "Nm")
+	})
+
+	t.Run("time format short-circuit and zone expansion bound", func(t *testing.T) {
+		h, p, tx := fixtureCredit()
+		hugeZone := time.FixedZone(strings.Repeat("Z", 2000), 0)
+		h.CreationDateTime = time.Date(2026, time.June, 15, 10, 30, 0, 0, hugeZone)
+		h.CreationDateTimeFormat = "2006-01-02T15:04:05 MST"
+		_, err := creditXML(t, h, p, tx, WithLimits(Limits{MaxStringBytes: 64}))
+		requireError(t, err, ErrLimitExceeded, "CreDtTm")
+
+		h2, p2, tx2 := fixtureCredit()
+		h2.CreationDateTimeFormat = strings.Repeat("2006", 30)
+		_, err = creditXML(t, h2, p2, tx2, WithLimits(Limits{MaxStringBytes: 64}))
+		requireError(t, err, ErrLimitExceeded, "CreationDateTimeFormat")
+
+		h3, p3, tx3 := fixtureCredit()
+		p3.DueDateFormat = strings.Repeat("2006", 30)
+		_, err = creditXML(t, h3, p3, tx3, WithLimits(Limits{MaxStringBytes: 64}))
+		requireError(t, err, ErrLimitExceeded, "DueDateFormat")
+	})
+
+	t.Run("lexical XML declaration, reserved namespaces, surrogate refs, and token caps", func(t *testing.T) {
+		h, p, tx := fixtureCredit()
+		data, err := creditXML(t, h, p, tx)
+		mustFixture(t, err)
+		f := DefaultCreditTransferFormat()
+
+		// Malformed XML declarations.
+		for _, badDecl := range []string{
+			strings.Replace(data, `<?xml version="1.0" encoding="UTF-8"?>`, `<?xml encoding="UTF-8"?>`, 1),
+			strings.Replace(data, `<?xml version="1.0" encoding="UTF-8"?>`, `<?xml version="1.1" encoding="UTF-8"?>`, 1),
+			strings.Replace(data, `<?xml version="1.0" encoding="UTF-8"?>`, `<?xml version="1.0" encoding="ISO-8859-1"?>`, 1),
+			strings.Replace(data, `<?xml version="1.0" encoding="UTF-8"?>`, `<?XML version="1.0" encoding="UTF-8"?>`, 1),
+		} {
+			assertSchema(t, badDecl, f, false)
+		}
+
+		// Reserved / illegal namespace bindings.
+		for _, badNS := range []string{
+			strings.Replace(data, `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"`, `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xmlns="urn:bad"`, 1),
+			strings.Replace(data, `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"`, `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xml="urn:wrong"`, 1),
+			strings.Replace(data, `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"`, `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:p="http://www.w3.org/2000/xmlns/"`, 1),
+			strings.Replace(data, `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"`, `xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:p=""`, 1),
+		} {
+			assertSchema(t, badNS, f, false)
+		}
+
+		// Surrogate and forbidden control character references in original bytes.
+		for _, badRef := range []string{
+			strings.Replace(data, "Example Corp", "Example &#xD800; Corp", 1),
+			strings.Replace(data, "Example Corp", "Example &#55296; Corp", 1),
+			strings.Replace(data, "Example Corp", "Example &#x00; Corp", 1),
+			strings.Replace(data, "Example Corp", "Example &#1; Corp", 1),
+			strings.Replace(data, "Example Corp", "Example &#xFFFE; Corp", 1),
+		} {
+			assertSchema(t, badRef, f, false)
+		}
+
+		// Excessive attribute count and oversized schemaLocation capped before decoder map allocation.
+		var manyAttrs strings.Builder
+		for i := 0; i < 20; i++ {
+			manyAttrs.WriteString(` a`)
+			manyAttrs.WriteString(strings.Repeat("x", i+1))
+			manyAttrs.WriteString(`="1"`)
+		}
+		attrFlood := strings.Replace(data, `xmlns:xsi=`, manyAttrs.String()+` xmlns:xsi=`, 1)
+		_, err = ValidateXML(attrFlood, f)
+		requireError(t, err, ErrLimitExceeded, "XML")
+
+		hugeLoc := strings.Replace(data, `pain.001.001.09.xsd`, strings.Repeat("x", 5000), 1)
+		_, err = ValidateXML(hugeLoc, f)
+		requireError(t, err, ErrLimitExceeded, "XML")
+	})
+
+	t.Run("payment policy validation and aggregate ceiling without group CtrlSum", func(t *testing.T) {
+		h, p, tx := fixtureCredit()
+		data, err := creditXML(t, h, p, tx)
+		mustFixture(t, err)
+		f := DefaultCreditTransferFormat()
+
+		zero := strings.ReplaceAll(data, "123.45", "0.00")
+		assertSchema(t, zero, f, true)
+		assertSchema(t, zero, f, false, WithPaymentPolicy(true))
+
+		subCent := strings.ReplaceAll(data, "123.45", "0.01234")
+		assertSchema(t, subCent, f, true)
+		assertSchema(t, subCent, f, false, WithPaymentPolicy(true))
+		assertSchema(t, subCent, f, false, WithStrictEPC(true))
+
+		overTx := strings.ReplaceAll(data, "123.45", "1000000000.00")
+		assertSchema(t, overTx, f, true)
+		assertSchema(t, overTx, f, false, WithPaymentPolicy(true))
+
+		// Aggregate ceiling checked even when GrpHdr/CtrlSum is omitted.
+		noGrpSum, err := creditXML(t, h, p, tx, WithOmitGroupHeaderControlSum(true))
+		mustFixture(t, err)
+		// Construct a document whose two payment blocks sum to 10_000_000_000_000_000.00 (> MaxControlSumCents).
+		p1 := strings.Replace(noGrpSum, "<NbOfTxs>1</NbOfTxs>\n      <InitgPty>", "<NbOfTxs>2</NbOfTxs>\n      <InitgPty>", 1)
+		block := p1[strings.Index(p1, "    <PmtInf>"):strings.Index(p1, "  </CstmrCdtTrfInitn>")]
+		hugeBlock := strings.ReplaceAll(block, "123.45", "6000000000000000.00")
+		overAggregate := p1[:strings.Index(p1, "    <PmtInf>")] + hugeBlock + hugeBlock + "  </CstmrCdtTrfInitn>\n</Document>\n"
+		assertSchema(t, overAggregate, f, false, WithPaymentPolicy(true))
+	})
+
+	t.Run("strict EPC caps postal AdrLine at 2 while base ISO allows up to 7", func(t *testing.T) {
+		h, p, tx := fixtureCredit()
+		tx.Address = PostalAddress{Country: "BE", Lines: []string{"Line 1", "Line 2", "Line 3"}}
+		data, err := creditXML(t, h, p, tx)
+		mustFixture(t, err)
+		f := DefaultCreditTransferFormat()
+		assertSchema(t, data, f, true)
+		assertSchema(t, data, f, true, WithPaymentPolicy(true))
+		assertSchema(t, data, f, false, WithStrictEPC(true))
+	})
+
+	t.Run("builder RenderXML validates before freezing and supports DK profile", func(t *testing.T) {
+		h, p, tx := fixtureCredit()
+		tx.Counterparty.BIC = String("INVALID-BIC")
+		p.Transactions = []CreditTransferTransaction{tx}
+		b := NewCreditTransferBuilder(h)
+		mustFixture(t, b.AddPayment("batch", p))
+		if _, err := b.RenderXML(); !errors.Is(err, ErrSchemaIncompatible) {
+			t.Fatalf("expected ErrSchemaIncompatible for invalid BIC, got %v", err)
+		}
+		// Builder must remain open after failed RenderXML so caller can fix and retry.
+		tx.Counterparty.BIC = String("TESTBEB0")
+		p.Transactions = []CreditTransferTransaction{tx}
+		mustFixture(t, b.ReplacePayment("batch", p))
+		xmlOut, err := b.RenderXML()
+		mustFixture(t, err)
+		if strings.Count(xmlOut, "<PmtInf>") != 1 {
+			t.Fatal("duplicate PmtInf after render recovery")
+		}
+		requireError(t, b.ReplacePayment("batch", p), ErrAlreadyFinalized, "Builder")
+
+		// Deliberate German DK profile with omitted agents works on builder RenderXML,
+		// while ValidateSchema still flags missing base ISO DbtrAgt.
+		dkP := p
+		dkP.Origin.BIC = nil
+		dkTx := tx
+		dkTx.Counterparty.BIC = nil
+		dkP.Transactions = []CreditTransferTransaction{dkTx}
+		dkBuilder := NewCreditTransferBuilder(h, WithFormat(Pain00100103()), WithOmitGroupHeaderControlSum(true), WithOmitAgentIfBICMissing(true))
+		mustFixture(t, dkBuilder.AddPayment("dk", dkP))
+		dkXML, err := dkBuilder.RenderXML()
+		mustFixture(t, err)
+		if strings.Contains(dkXML, "<DbtrAgt>") || strings.Contains(dkXML, "<CdtrAgt>") {
+			t.Fatal("expected omitted agents in DK profile")
+		}
+		verdict, err := dkBuilder.ValidateSchema()
+		mustFixture(t, err)
+		if verdict.Valid {
+			t.Fatal("expected base ISO schema validator to flag omitted DK agent")
+		}
+	})
+
+	t.Run("direct debit schema location opt-out", func(t *testing.T) {
+		h, dp, dt := fixtureDebit()
+		dp.Transactions = []DirectDebitTransaction{dt}
+		df := NewDirectDebitFile(h, WithSchemaLocation(false))
+		mustFixture(t, df.AddPayment(dp))
+		xmlOut, err := df.RenderXML()
+		mustFixture(t, err)
+		if strings.Contains(xmlOut, "schemaLocation") {
+			t.Fatal("expected xsi:schemaLocation omitted on direct debit")
+		}
+		assertSchema(t, xmlOut, df.Format(), true, WithStrictEPC(true))
+	})
 }

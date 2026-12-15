@@ -123,9 +123,21 @@ func (d *document[T]) add(p payment[T]) error {
 	if len(p.transactions) > limits.MaxTransactions-d.transactions {
 		return problem(ErrLimitExceeded, "Transactions", "document exceeds the transaction limit")
 	}
+	if err := p.preflight(limits.MaxStringBytes); err != nil {
+		return err.at(len(d.payments), err.transaction)
+	}
 	d.payments = append(d.payments, p.snapshot())
 	d.transactions += len(p.transactions)
 	return nil
+}
+
+func (d *document[T]) hasCustomDueDateFormat() bool {
+	for _, p := range d.payments {
+		if p.DueDateFormat != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func (d *document[T]) sums() ([]int64, int64, *Error) {
@@ -251,6 +263,9 @@ func (w *documentWriter) field(tag, value string, sanitize, required bool) {
 func (w *documentWriter) groupHeader(h GroupHeader, now time.Time, count int, total int64) {
 	w.raw(xmlAttribute{"CreationDateTimeFormat", h.CreationDateTimeFormat}, xmlAttribute{"Issr", h.Issuer})
 	w.rawInput(xmlAttribute{"SchmeNm", h.InitiatingPartyScheme})
+	if w.err != nil {
+		return
+	}
 	created := h.CreationDateTime
 	if created.IsZero() {
 		created = now
@@ -258,6 +273,11 @@ func (w *documentWriter) groupHeader(h GroupHeader, now time.Time, count int, to
 	layout := h.CreationDateTimeFormat
 	if layout == "" {
 		layout = DefaultCreationDateTimeFormat
+	}
+	zoneName, _ := created.Zone()
+	if len(zoneName) > w.limits.MaxStringBytes || exceedsTimeFormatLimit(layout, len(zoneName), w.limits.MaxStringBytes) {
+		w.fail(problem(ErrLimitExceeded, "CreDtTm", "formatted timestamp exceeds the byte limit"))
+		return
 	}
 	w.open("GrpHdr")
 	w.field("MsgId", h.MessageID, false, true)
@@ -394,18 +414,45 @@ func (w *documentWriter) paymentType(priority InstructionPriority, level Service
 	w.close("PmtTpInf")
 }
 
+func exceedsTimeFormatLimit(layout string, zoneLen, maxBytes int) bool {
+	// Worst-case non-zone expansion in Go's time.Format is "Monday" (6->9 bytes) or "Jan"/"MST".
+	// Guard against integer overflow and zone-name expansion bombs before calling Format.
+	if len(layout) > maxBytes {
+		return true
+	}
+	mstCount := strings.Count(layout, "MST")
+	if mstCount > 0 && zoneLen > 3 {
+		extra := zoneLen - 3
+		if extra > maxBytes/mstCount {
+			return true
+		}
+		if len(layout)+mstCount*extra > maxBytes {
+			return true
+		}
+	}
+	return false
+}
+
 func (w *documentWriter) dueDate(tag string, date Date, layout string, wrapped bool) {
 	w.raw(xmlAttribute{"DueDateFormat", layout})
+	if w.err != nil {
+		return
+	}
 	if layout == "" {
 		layout = isoDateLayout
 	}
+	if exceedsTimeFormatLimit(layout, 0, w.limits.MaxStringBytes) {
+		w.fail(problem(ErrLimitExceeded, tag, "formatted date exceeds the byte limit"))
+		return
+	}
+	formatted := date.Format(layout)
 	if wrapped {
 		w.open(tag)
-		w.field("Dt", date.Format(layout), false, true)
+		w.field("Dt", formatted, false, true)
 		w.close(tag)
 		return
 	}
-	w.field(tag, date.Format(layout), false, true)
+	w.field(tag, formatted, false, true)
 }
 
 func writeCreditOrigin[T transactionModel[T]](w *documentWriter, p payment[T], now time.Time) {

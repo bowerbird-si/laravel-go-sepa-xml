@@ -165,6 +165,112 @@ type DirectDebitTransaction struct {
 	FinalCollectionDate Date
 }
 
+const maxInputAddressLines = 16
+
+func checkByteLimit(value, field string, maxBytes int) *Error {
+	if len(value) > maxBytes {
+		return problem(ErrLimitExceeded, field, "field exceeds the byte limit")
+	}
+	return nil
+}
+
+func preflightParty(party Party, maxBytes int) *Error {
+	if err := checkByteLimit(party.Name, "Nm", maxBytes); err != nil {
+		return err
+	}
+	if err := checkByteLimit(party.IBAN, "IBAN", maxBytes); err != nil {
+		return err
+	}
+	if party.BIC != nil {
+		if err := checkByteLimit(*party.BIC, "BIC", maxBytes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func preflightAddress(addr PostalAddress, maxBytes int) *Error {
+	if len(addr.Lines) > maxInputAddressLines {
+		return problem(ErrLimitExceeded, "AdrLine", "address exceeds the line count limit")
+	}
+	for _, pair := range []struct{ field, value string }{
+		{"StrtNm", addr.StreetName},
+		{"BldgNb", addr.BuildingNumber},
+		{"Flr", addr.FloorNumber},
+		{"PstCd", addr.PostCode},
+		{"TwnNm", addr.TownName},
+		{"Ctry", addr.Country},
+	} {
+		if err := checkByteLimit(pair.value, pair.field, maxBytes); err != nil {
+			return err
+		}
+	}
+	for _, line := range addr.Lines {
+		if err := checkByteLimit(line, "AdrLine", maxBytes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t Transaction) preflightBase(maxBytes int) *Error {
+	if err := preflightParty(t.Counterparty, maxBytes); err != nil {
+		return err
+	}
+	if err := preflightAddress(t.Address, maxBytes); err != nil {
+		return err
+	}
+	for _, pair := range []struct{ field, value string }{
+		{"Ccy", t.Currency},
+		{"InstrId", t.InstructionID},
+		{"EndToEndId", t.EndToEndID},
+		{"UETR", t.UETR},
+		{"Ustrd", t.RemittanceInformation},
+		{"Ref", t.CreditorReference},
+		{"Issr", t.CreditorReferenceType},
+	} {
+		if err := checkByteLimit(pair.value, pair.field, maxBytes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t CreditTransferTransaction) preflight(maxBytes int) *Error {
+	if err := t.preflightBase(maxBytes); err != nil {
+		return err
+	}
+	for _, pair := range []struct{ field, value string }{
+		{"SvcLvl", string(t.ServiceLevelCode)},
+		{"LclInstrm", string(t.LocalInstrumentCode)},
+		{"LclInstrm", t.LocalInstrumentProprietary},
+		{"CtgyPurp", t.CategoryPurposeCode},
+		{"Purp", t.PurposeCode},
+	} {
+		if err := checkByteLimit(pair.value, pair.field, maxBytes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (t DirectDebitTransaction) preflight(maxBytes int) *Error {
+	if err := t.preflightBase(maxBytes); err != nil {
+		return err
+	}
+	for _, pair := range []struct{ field, value string }{
+		{"MndtId", t.MandateID},
+		{"OrgnlMndtId", t.OriginalMandateID},
+		{"OrgnlDbtrAcct", t.OriginalDebtorIBAN},
+		{"UltmtDbtr", t.UltimateDebtorName},
+	} {
+		if err := checkByteLimit(pair.value, pair.field, maxBytes); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func clonePointer[T any](p *T) *T {
 	if p == nil {
 		return nil
@@ -198,6 +304,7 @@ func (t DirectDebitTransaction) snapshot() DirectDebitTransaction {
 
 type transactionModel[T any] interface {
 	amount() int64
+	preflight(int) *Error
 	snapshot() T
 	write(*documentWriter, string)
 }
@@ -228,10 +335,48 @@ func debitPayment(p DirectDebitPayment) payment[DirectDebitTransaction] {
 	}
 }
 
+func (p payment[T]) preflight(maxBytes int) *Error {
+	if err := preflightParty(p.Origin, maxBytes); err != nil {
+		return err
+	}
+	if err := preflightAddress(p.creditorAddress, maxBytes); err != nil {
+		return err
+	}
+	if p.currency != nil {
+		if err := checkByteLimit(*p.currency, "Ccy", maxBytes); err != nil {
+			return err
+		}
+	}
+	for _, pair := range []struct{ field, value string }{
+		{"PmtInfId", p.ID},
+		{"PmtMtd", string(p.Method)},
+		{"DueDateFormat", p.DueDateFormat},
+		{"InstrPrty", string(p.InstructionPriority)},
+		{"LclInstrm", string(p.LocalInstrumentCode)},
+		{"LclInstrm", p.localInstrumentProprietary},
+		{"CtgyPurp", p.categoryPurposeCode},
+		{"Id", p.originPartyID},
+		{"SchmeNm", p.originPartyScheme},
+		{"SeqTp", string(p.sequenceType)},
+		{"CdtrSchmeId", p.creditorID},
+	} {
+		if err := checkByteLimit(pair.value, pair.field, maxBytes); err != nil {
+			return err
+		}
+	}
+	for i, tx := range p.transactions {
+		if err := tx.preflight(maxBytes); err != nil {
+			return err.at(-1, i)
+		}
+	}
+	return nil
+}
+
 func (p payment[T]) snapshot() payment[T] {
 	p.copyPointers()
 	p.currency = clonePointer(p.currency)
-	p.creditorAddress.Lines = append([]string(nil), p.creditorAddress.Lines...)
+	// Direct debit creditor postal addresses never emit AdrLine elements.
+	p.creditorAddress.Lines = nil
 	transactions := make([]T, len(p.transactions))
 	for i, t := range p.transactions {
 		transactions[i] = t.snapshot()

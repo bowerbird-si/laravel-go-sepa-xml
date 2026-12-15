@@ -8,4 +8,10 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ### Added
 
-- The package scaffold.
+- Independent Go implementation (`package sepaxml`, Go standard library only) of ISO 20022 SEPA XML credit transfer (`pain.001`, 11 formats, default `pain.001.001.09`) and direct debit (`pain.008`, 12 formats, default `pain.008.001.09`) file generation reproducing the public behaviour of `digitick/sepa-xml` 3.2.0.
+- Exact `int64` minor-unit monetary amounts (`1` to `99_999_999_999` cents) with overflow-checked control sums, strict calendar `Date` parsing, typed enums (`PaymentMethod`, `InstructionPriority`, `LocalInstrumentCode`, `ServiceLevelCode`, `SequenceType`), and privacy-safe `*Error` reporting.
+- Independently authored EPC217-08 SEPA Basic Latin text sanitiser with per-document `DefaultSanitizer`, `CustomSanitizer`, and `DisabledSanitizer` strategies, post-sanitiser UTF-8/XML 1.0/size validation, and unconditional XML escaping.
+- Atomic single-shot `CreditTransferBuilder` and `DirectDebitBuilder` facades alongside direct `CreditTransferFile` and `DirectDebitFile` APIs, plus German DK bank-profile options (`WithOmitGroupHeaderControlSum`, `WithOmitAgentIfBICMissing`) and `WithSchemaLocation`.
+- Pure Go built-in ISO 20022 schema validator (`ValidateXML`, `ValidateSchema`) with base ISO 20022, payment-policy (`WithPaymentPolicy`), and strict EPC (`WithStrictEPC`) validation modes and linear-time lexical pre-scanning.
+- Laravel for Go v0.3.0 adapter (`package laravelsepaxml`) providing `Package`, `Config`, `Service`, and hardened `DownloadResponse` headers.
+- Conformance suite verified against 85 shared PHP-generated fixtures (`parity.toml` level `full`: 22 covered, 15 diverged, 0 planned), four native Go fuzz targets with committed seed corpora, user documentation under `docs/`, and migration guide.

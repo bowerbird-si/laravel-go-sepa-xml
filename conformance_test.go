@@ -402,10 +402,12 @@ func checkUtilityFixture(t *testing.T, in, out fixtureObject) {
 		}
 		if in.text("id") == "format-parse-uppercase-case-insensitive" {
 			php := out.object("result")
-			if php.flag("is_credit_transfer") || php.flag("is_supported") || !f.IsCreditTransfer() || !f.IsSupported() {
-				t.Fatal("unexpected case-sensitive catalogue behavior")
+			// Per SPEC §2.1, uppercase PAIN keeps is_credit_transfer=false and is_supported=false;
+			// Go has no bundled XSD files on disk, so has_bundled_schema mirrors is_supported.
+			if php.flag("is_credit_transfer") || php.flag("is_supported") || f.IsCreditTransfer() || f.IsSupported() {
+				t.Fatal("unexpected uppercase format classification")
 			}
-			php["is_credit_transfer"], php["is_supported"] = true, true
+			php["has_bundled_schema"] = false
 		}
 	case "message_format_list":
 		var names []string
@@ -440,9 +442,23 @@ func checkUtilityFixture(t *testing.T, in, out fixtureObject) {
 			"disabled": DisabledSanitizer().Sanitize(input), "reset": DefaultSanitizer().Sanitize(input)}
 	case "group_header_test_flag":
 		h := GroupHeader{MessageID: in.text("message_id"), InitiatingPartyName: in.text("name")}
-		defaultFlag := NewCreditTransferFile(h).Header().TestMessage
+		_, p, tx := fixtureCredit()
+		p.Transactions = []CreditTransferTransaction{tx}
+		normalFile := NewCreditTransferFile(h, WithClock(func() time.Time { return fixtureClock }))
+		mustFixture(t, normalFile.AddPayment(p))
+		normalXML, err := normalFile.RenderXML()
+		mustFixture(t, err)
+		defaultFlag := normalFile.Header().TestMessage
+
 		h.TestMessage = true
-		got = fixtureObject{"default_is_test": defaultFlag, "explicit_true_is_test": NewCreditTransferFile(h).Header().TestMessage}
+		testFile := NewCreditTransferFile(h, WithClock(func() time.Time { return fixtureClock }))
+		mustFixture(t, testFile.AddPayment(p))
+		testXML, err := testFile.RenderXML()
+		mustFixture(t, err)
+		if testXML != normalXML {
+			t.Fatal("TestMessage flag altered rendered XML")
+		}
+		got = fixtureObject{"default_is_test": defaultFlag, "explicit_true_is_test": testFile.Header().TestMessage}
 	default:
 		t.Fatal("unhandled utility fixture")
 	}

@@ -81,7 +81,31 @@ func normalizeConfig(cfg Config) (Config, error) {
 		cfg.Limits.MaxXMLBytes < 0 || cfg.Limits.MaxStringBytes < 0 {
 		return Config{}, sepaxml.ErrInvalidArgument
 	}
+	maxStr := cfg.Limits.MaxStringBytes
+	if maxStr == 0 {
+		maxStr = sepaxml.DefaultLimits().MaxStringBytes
+	}
+	for _, s := range []string{cfg.InitiatingPartyName, cfg.InitiatingPartyID, cfg.InitiatingPartyScheme, cfg.Issuer} {
+		if len(s) > maxStr {
+			return Config{}, sepaxml.ErrLimitExceeded
+		}
+		if !utf8.ValidString(s) {
+			return Config{}, sepaxml.ErrInvalidEncoding
+		}
+	}
+	for _, s := range []string{cfg.InitiatingPartyID, cfg.Issuer} {
+		for _, r := range s {
+			if !isXMLRune(r) {
+				return Config{}, sepaxml.ErrInvalidXMLCharacter
+			}
+		}
+	}
 	return cfg, nil
+}
+
+func isXMLRune(r rune) bool {
+	return r == '\t' || r == '\n' || r == '\r' || (r >= 0x20 && r <= 0xd7ff) ||
+		(r >= 0xe000 && r <= 0xfffd) || (r >= 0x10000 && r <= 0x10ffff)
 }
 
 // Service creates pre-configured SEPA XML builders and files using the application's Config.

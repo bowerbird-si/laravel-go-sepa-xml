@@ -117,6 +117,7 @@ tests = [
     "conformance_test.go::TestConformance/sct-default-pain00100109-basic",
     "testdata/conformance/credit_transfer.json#sct-without-schema-location",
     "conformance_test.go::TestConformance/sct-without-schema-location",
+    "core_test.go::TestSecurityHardeningAndStrictRules",
 ]
 
 # --- Group Header ---
@@ -595,6 +596,7 @@ tests = [
     "conformance_test.go::TestConformance/error-facade-mutate-after-finalize",
     "core_test.go::TestBuilderAtomicAndSnapshots",
     "core_test.go::TestLegacyOrganizationAndConvenienceRemittance",
+    "core_test.go::TestSecurityHardeningAndStrictRules",
 ]
 
 [[ability]]
@@ -637,4 +639,5 @@ tests = [
     "conformance_test.go::TestConformance/error-xsd-missing-file",
     "core_test.go::TestStrictEPCAndVersionBoundaries",
     "core_test.go::TestSafeXMLAndArithmetic",
+    "core_test.go::TestSecurityHardeningAndStrictRules",
 ]

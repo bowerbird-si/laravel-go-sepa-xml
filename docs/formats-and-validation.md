@@ -50,11 +50,15 @@ if !result.Valid {
 }
 ```
 
-Pass `sepaxml.WithStrictEPC(true)` to enforce EPC132-08 / EPC130-08 / EPC131-08 scheme constraints on top of base ISO 20022 rules:
+`ValidateXML` supports three validation tiers:
 
-- Party names `<Nm>` capped at 70 characters (base ISO variant 1 allows 140).
-- Currency `@Ccy` restricted to `EUR` (base ISO variant 1 allows any 3-letter ISO 4217 code such as `CHF`).
-- `<CdtrSchmeId>` checked against the EPC `RestrictedPersonIdentifierSEPA` pattern.
+1. **Base ISO 20022 mode (default on variant 1):** Validates XML 1.0 well-formedness (strict XML declaration, forbidden directives, non-surrogate XML 1.0 character references, W3C reserved namespace bindings), exact XSD child sequence order, version-gated elements, field datatypes, transaction counts, and 18-digit aggregate control-sum limits. Matches ISO 20022 XSD rules, which permit non-`EUR` currencies (such as `CHF`) and up to 5 fractional digits on variant 1.
+2. **Payment-policy mode (`sepaxml.WithPaymentPolicy(true)`):** Adds positive whole-cent SEPA transaction amount bounds (`0.01` to `999999999.99`, at most 2 fractional digits) and the `9999999999999999.99` aggregate ceiling (even when `<GrpHdr><CtrlSum>` is omitted) while still permitting non-`EUR` ISO 4217 currencies on variant 1.
+3. **Strict EPC mode (`sepaxml.WithStrictEPC(true)`):** Enables payment-policy mode plus EPC132-08 / EPC130-08 / EPC131-08 scheme constraints:
+   - Party names `<Nm>` capped at 70 characters (base ISO variant 1 allows 140).
+   - Unstructured postal `<AdrLine>` capped at 2 lines (base ISO variant 1 allows 7).
+   - Currency `@Ccy` restricted to `EUR`.
+   - `<CdtrSchmeId>` checked against the EPC `RestrictedPersonIdentifierSEPA` pattern.
 
 ## Error sentinels
 

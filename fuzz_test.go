@@ -79,8 +79,11 @@ func FuzzParseMessageFormatAndAmount(f *testing.F) {
 			}
 			roundTrip, err := ParseMessageFormat(format.CanonicalName())
 			mustFixture(t, err)
-			if format.IsSupported() != roundTrip.IsSupported() {
-				t.Fatal("format support changed after canonicalization")
+			if format.Type() == "pain" && format.IsSupported() != roundTrip.IsSupported() {
+				t.Fatal("lowercase pain format support changed after canonicalization")
+			}
+			if format.Type() != "pain" && format.IsSupported() {
+				t.Fatal("non-lowercase pain format reported supported")
 			}
 		} else if !errors.Is(err, ErrInvalidFormat) {
 			t.Fatal("unexpected message format error")
@@ -107,6 +110,7 @@ func FuzzRenderAndValidateXML(f *testing.F) {
 	f.Add("Example & <Payee>", int64(42), false)
 	f.Add("Café Montréal", int64(1), true)
 	f.Add("<!DOCTYPE Document [<!ENTITY x SYSTEM 'urn:test'>]>", int64(MaxAmountCents), true)
+	f.Add(`<?xml encoding="UTF-8"?><Document/>`, int64(100), false)
 	f.Fuzz(func(t *testing.T, input string, cents int64, debit bool) {
 		limits := Limits{MaxStringBytes: 512, MaxXMLBytes: 16 * 1024}
 		var (
@@ -120,26 +124,65 @@ func FuzzRenderAndValidateXML(f *testing.F) {
 			tx.Counterparty.Name, tx.EndToEndID, tx.AmountCents = input, "REFERENCE", cents
 			p.Transactions = []DirectDebitTransaction{tx}
 			file := NewDirectDebitFile(h, WithLimits(limits), WithSanitizer(DisabledSanitizer()))
-			mustFixture(t, file.AddPayment(p))
-			data, err = file.RenderXML()
+			if addErr := file.AddPayment(p); addErr != nil {
+				err = addErr
+			} else {
+				data, err = file.RenderXML()
+			}
 		} else {
 			format = DefaultCreditTransferFormat()
 			h, p, tx := fixtureCredit()
 			tx.Counterparty.Name, tx.EndToEndID, tx.AmountCents = input, "REFERENCE", cents
-			data, err = creditXML(t, h, p, tx, WithLimits(limits), WithSanitizer(DisabledSanitizer()))
-		}
-		if err == nil {
-			withinSchema := textLength(140)(input)
-			assertSchema(t, data, format, withinSchema, WithValidationLimits(limits))
-		} else {
-			var detail *Error
-			if data != "" || !errors.As(err, &detail) {
-				t.Fatal("unexpected render failure")
+			p.Transactions = []CreditTransferTransaction{tx}
+			file := NewCreditTransferFile(h, WithLimits(limits), WithSanitizer(DisabledSanitizer()))
+			if addErr := file.AddPayment(p); addErr != nil {
+				err = addErr
+			} else {
+				data, err = file.RenderXML()
 			}
 		}
-		verdict, err := ValidateXML(input, format, WithValidationLimits(limits))
-		if err != nil && verdict.Valid {
+		validInput := input != "" && checkString(input, "Nm", limits.MaxStringBytes) == nil && ValidateTransactionAmount(cents) == nil
+		if validInput {
+			if err != nil {
+				t.Fatalf("known-valid input failed to render: %v", err)
+			}
+			if len(data) > limits.MaxXMLBytes {
+				t.Fatalf("rendered XML exceeded MaxXMLBytes: %d > %d", len(data), limits.MaxXMLBytes)
+			}
+			withinSchema := textLength(140)(input)
+			assertSchema(t, data, format, withinSchema, WithPaymentPolicy(true), WithValidationLimits(limits))
+			if withinSchema {
+				// Single-rule mutations must fail validation.
+				mutated := strings.Replace(data, "<NbOfTxs>1</NbOfTxs>", "<NbOfTxs>2</NbOfTxs>", 1)
+				assertSchema(t, mutated, format, false, WithPaymentPolicy(true), WithValidationLimits(limits))
+			}
+		} else {
+			var detail *Error
+			if err == nil || data != "" || !errors.As(err, &detail) {
+				t.Fatalf("expected typed render failure for invalid input, got data=%d err=%v", len(data), err)
+			}
+		}
+		verdict, valErr := ValidateXML(input, format, WithPaymentPolicy(true), WithValidationLimits(limits))
+		if valErr != nil && verdict.Valid {
 			t.Fatal("validation returned success and an error")
+		}
+		if verdict.Valid {
+			if valErr != nil || len(input) > limits.MaxXMLBytes {
+				t.Fatal("valid raw XML violated invariants")
+			}
+			dec := xml.NewDecoder(strings.NewReader(strings.TrimPrefix(input, "\uFEFF")))
+			for {
+				tok, decErr := dec.Token()
+				if decErr != nil {
+					if decErr.Error() == "EOF" {
+						break
+					}
+					t.Fatalf("valid raw XML failed independent decode: %v", decErr)
+				}
+				if _, isDir := tok.(xml.Directive); isDir {
+					t.Fatal("valid raw XML contained a directive")
+				}
+			}
 		}
 	})
 }

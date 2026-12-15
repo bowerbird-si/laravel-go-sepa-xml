@@ -81,7 +81,7 @@ Every ability is listed in [`parity.toml`](https://github.com/bowerbird-si/larav
 
 Every deliberate difference from `digitick/sepa-xml` 3.2.0 is recorded in [`parity.toml`](parity.toml) and explained in [Migrating from PHP](docs/migrating-from-php.md):
 
-1. **Unsupported formats (`format.parse`):** `ParseMessageFormat` parses any well-formed four-part identifier and compares `pain` and the 23-format catalogue case-insensitively, but rendering and schema validation reject formats outside the 23-format catalogue with `ErrUnsupportedFormat` instead of emitting unverified XML.
+1. **Unsupported formats (`format.parse`):** `ParseMessageFormat` parses any well-formed four-part identifier, preserves input casing, and compares against lowercase `pain` and the 23-entry lowercase supported catalogue; rendering and schema validation reject unsupported formats with `ErrUnsupportedFormat` instead of emitting unverified XML.
 2. **Initiating party organisation ID (`group-header.initiating-party-id`):** Always emits ISO 20022 XSD order (`<Id>`, `<SchmeNm>`, `<Issr>`) and wraps organisation identification in `<OrgId><Othr>` on all variants, fixing PHP's invalid element order and bare `<Id>` text on variants 2 and 3.
 3. **Local instrument on SCT variants 2/3 (`payment-info.local-instrument`, `credit-transfer.tx-payment-type`):** Rejects payment-block and transaction-level `<LclInstrm>` on `pain.001.002.03` and `pain.001.003.03` with `ErrSchemaIncompatible` because those schemas forbid `<LclInstrm>`.
 4. **Postal addresses (`payment-info.creditor-postal-address`, `credit-transfer.postal-address`, `direct-debit.postal-address`):** Preserves literal `"0"` values (such as ground floor `"0"` or building `"0"`) and emits credit transfer `<PstlAdr>` whenever any supported field is non-empty, even without `<Ctry>` or `<AdrLine>`.
@@ -92,7 +92,7 @@ Every deliberate difference from `digitick/sepa-xml` 3.2.0 is recorded in [`pari
 9. **Default text sanitisation (`sanitization.default`):** Uses an independently authored EPC217-08 and Unicode European Latin transliteration table rather than copying PHP's LGPL table.
 10. **Atomic convenience builders (`builder.convenience-api`):** Failed `RenderXML` attempts leave the builder uncorrupted so retrying never duplicates `<PmtInf>` blocks; output is a UTF-8 XML string with no mutable DOM handle; both SCT and SDD builders accept optional remittance and structured reference issuer consistently.
 11. **Pre-render structural validation (`validation.transfer-file`):** Rejects empty direct debit payment blocks and direct debit transactions missing `<MndtId>` or `<DtOfSgntr>` with typed pre-render errors.
-12. **Built-in schema validation (`validation.xsd`):** Validates all 23 supported ISO 20022 schemas (plus optional strict EPC mode) in pure Go without bundling third-party XSD files or linking C `libxml2`.
+12. **Built-in schema validation (`validation.xsd`):** Validates all 23 supported ISO 20022 schemas in pure Go without bundling third-party XSD files or linking C `libxml2`. Default variant 1 validation follows base ISO 20022 rules; pass `WithPaymentPolicy(true)` to enforce positive whole-cent SEPA amount limits (`0.01` to `999999999.99`) and the 18-digit aggregate ceiling across all currencies, or `WithStrictEPC(true)` for full EPC132-08 / EPC130-08 / EPC131-08 rules (`EUR` only, 70-character party names, at most 2 `<AdrLine>` entries, and EPC creditor scheme syntax).
 
 ## Provenance
 
@@ -120,7 +120,7 @@ Import `github.com/bowerbird-si/laravel-go-sepa-xml` (`package sepaxml`) for fra
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->
-18 tests · 85 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
+19 tests · 85 PHP fixtures · 4 fuzz targets (counted by `kit readme`)
 <!-- /kit:counts -->
 
 <!-- kit:related -->

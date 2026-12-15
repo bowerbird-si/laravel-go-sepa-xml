@@ -46,7 +46,7 @@ func Example() {
 }
 
 func ExampleParseMessageFormat() {
-	format, err := sepaxml.ParseMessageFormat("PAIN.008.001.09")
+	format, err := sepaxml.ParseMessageFormat("pain.008.001.09")
 	if err != nil {
 		fmt.Println(err)
 		return

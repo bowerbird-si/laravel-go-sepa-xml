@@ -20,6 +20,7 @@ func DisabledSanitizer() Sanitizer { return Sanitizer{disabled: true} }
 
 // CustomSanitizer applies fn to each sanitizable field. A nil fn restores the default.
 // A callback shared by concurrent documents must be safe for concurrent calls.
+// Callbacks run while the file or builder lock is held and must not re-enter the same instance.
 func CustomSanitizer(fn func(string) string) Sanitizer { return Sanitizer{fn: fn} }
 
 // Sanitize transforms text. For example, DefaultSanitizer().Sanitize("Café") returns "Cafe".

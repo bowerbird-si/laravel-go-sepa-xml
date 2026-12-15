@@ -8,12 +8,12 @@ type CreditTransferBuilder struct {
 	state builder[CreditTransferTransaction]
 }
 
-// NewCreditTransferBuilder starts a named-batch credit transfer document.
+// NewCreditTransferBuilder starts a named-batch credit transfer document (PHP: TransferFileFacadeFactory::createCustomerCredit).
 func NewCreditTransferBuilder(header GroupHeader, opts ...Option) *CreditTransferBuilder {
 	return &CreditTransferBuilder{state: newBuilder[CreditTransferTransaction](header, DefaultCreditTransferFormat(), opts)}
 }
 
-// AddPayment appends a named payment. For example, use "payroll" to identify a batch.
+// AddPayment appends a named payment (PHP: addPaymentInfo). For example, use "payroll" to identify a batch.
 func (b *CreditTransferBuilder) AddPayment(name string, p CreditTransferPayment) error {
 	return b.state.add(name, creditPayment(p))
 }
@@ -23,12 +23,12 @@ func (b *CreditTransferBuilder) ReplacePayment(name string, p CreditTransferPaym
 	return b.state.replace(name, creditPayment(p))
 }
 
-// AddTransaction appends a credit transfer to a named payment.
+// AddTransaction appends a credit transfer to a named payment (PHP: addTransfer).
 func (b *CreditTransferBuilder) AddTransaction(name string, t CreditTransferTransaction) error {
 	return b.state.addTransaction(name, t)
 }
 
-// Payment returns an independent snapshot of a named payment and reports whether it exists.
+// Payment returns an independent snapshot of a named payment and reports whether it exists (PHP: getPaymentInfo).
 func (b *CreditTransferBuilder) Payment(name string) (CreditTransferPayment, bool) {
 	p, ok := b.state.lookup(name)
 	return CreditTransferPayment{
@@ -41,13 +41,14 @@ func (b *CreditTransferBuilder) Payment(name string) (CreditTransferPayment, boo
 // Format returns the selected message format.
 func (b *CreditTransferBuilder) Format() MessageFormat { return b.state.doc.settings.format }
 
-// RenderXML builds and caches the credit transfer XML after a successful render.
+// RenderXML validates, builds, and caches the credit transfer XML (PHP: asXML).
+// Failed renders leave the builder open so the caller can fix the batch and retry without duplicating payments.
 func (b *CreditTransferBuilder) RenderXML() (string, error) { return b.state.render() }
 
-// Validate checks structural renderability without finalizing the builder.
+// Validate checks renderability and schema rules without finalizing the builder.
 func (b *CreditTransferBuilder) Validate() error { return b.state.validate() }
 
-// ValidateSchema checks the document and finalizes an open builder only on a valid result.
+// ValidateSchema checks the document and finalizes an open builder only on a valid result (PHP: validate).
 func (b *CreditTransferBuilder) ValidateSchema(opts ...ValidationOption) (ValidationResult, error) {
 	return b.state.validateSchema(opts)
 }
@@ -58,12 +59,12 @@ type DirectDebitBuilder struct {
 	state builder[DirectDebitTransaction]
 }
 
-// NewDirectDebitBuilder starts a named-batch direct debit document.
+// NewDirectDebitBuilder starts a named-batch direct debit document (PHP: TransferFileFacadeFactory::createCustomerDirectDebit).
 func NewDirectDebitBuilder(header GroupHeader, opts ...Option) *DirectDebitBuilder {
 	return &DirectDebitBuilder{state: newBuilder[DirectDebitTransaction](header, DefaultDirectDebitFormat(), opts)}
 }
 
-// AddPayment appends a named payment. For example, use "subscriptions" to identify a batch.
+// AddPayment appends a named payment (PHP: addPaymentInfo). For example, use "subscriptions" to identify a batch.
 func (b *DirectDebitBuilder) AddPayment(name string, p DirectDebitPayment) error {
 	return b.state.add(name, debitPayment(p))
 }
@@ -73,12 +74,12 @@ func (b *DirectDebitBuilder) ReplacePayment(name string, p DirectDebitPayment) e
 	return b.state.replace(name, debitPayment(p))
 }
 
-// AddTransaction appends a direct debit to a named payment.
+// AddTransaction appends a direct debit to a named payment (PHP: addTransfer).
 func (b *DirectDebitBuilder) AddTransaction(name string, t DirectDebitTransaction) error {
 	return b.state.addTransaction(name, t)
 }
 
-// Payment returns an independent snapshot of a named payment and reports whether it exists.
+// Payment returns an independent snapshot of a named payment and reports whether it exists (PHP: getPaymentInfo).
 func (b *DirectDebitBuilder) Payment(name string) (DirectDebitPayment, bool) {
 	p, ok := b.state.lookup(name)
 	return DirectDebitPayment{
@@ -90,13 +91,14 @@ func (b *DirectDebitBuilder) Payment(name string) (DirectDebitPayment, bool) {
 // Format returns the selected message format.
 func (b *DirectDebitBuilder) Format() MessageFormat { return b.state.doc.settings.format }
 
-// RenderXML builds and caches the direct debit XML after a successful render.
+// RenderXML validates, builds, and caches the direct debit XML (PHP: asXML).
+// Failed renders leave the builder open so the caller can fix the batch and retry without duplicating payments.
 func (b *DirectDebitBuilder) RenderXML() (string, error) { return b.state.render() }
 
-// Validate checks structural renderability without finalizing the builder.
+// Validate checks renderability and schema rules without finalizing the builder.
 func (b *DirectDebitBuilder) Validate() error { return b.state.validate() }
 
-// ValidateSchema checks the document and finalizes an open builder only on a valid result.
+// ValidateSchema checks the document and finalizes an open builder only on a valid result (PHP: validate).
 func (b *DirectDebitBuilder) ValidateSchema(opts ...ValidationOption) (ValidationResult, error) {
 	return b.state.validateSchema(opts)
 }
@@ -161,6 +163,9 @@ func (b *builder[T]) replace(name string, p payment[T]) error {
 	if len(p.transactions) > limits.MaxTransactions-remaining {
 		return problem(ErrLimitExceeded, "Transactions", "document exceeds the transaction limit").at(index, -1)
 	}
+	if err := p.preflight(limits.MaxStringBytes); err != nil {
+		return err.at(index, err.transaction)
+	}
 	b.doc.payments[index] = p.snapshot()
 	b.doc.transactions = remaining + len(p.transactions)
 	return nil
@@ -181,6 +186,9 @@ func (b *builder[T]) addTransaction(name string, tx T) error {
 	if b.doc.transactions >= limits.MaxTransactions {
 		return problem(ErrLimitExceeded, "Transactions", "document exceeds the transaction limit").at(index, len(p.transactions))
 	}
+	if err := tx.preflight(limits.MaxStringBytes); err != nil {
+		return err.at(index, len(p.transactions))
+	}
 	p.transactions = append(p.transactions, tx.snapshot())
 	b.doc.transactions++
 	return nil
@@ -196,13 +204,34 @@ func (b *builder[T]) lookup(name string) (payment[T], bool) {
 	return b.doc.payments[index].snapshot(), true
 }
 
+func (b *builder[T]) renderChecked() (string, error) {
+	data, err := b.doc.render(true)
+	if err != nil {
+		return "", err
+	}
+	verdict, err := validateXMLWithSettings(data, b.doc.settings.format, validationSettings{
+		paymentPolicy:      true,
+		limits:             b.doc.settings.limits,
+		allowOmittedAgents: b.doc.settings.omitMissingAgent,
+		allowCustomDueDate: b.doc.hasCustomDueDateFormat(),
+	})
+	if err != nil {
+		return "", err
+	}
+	if !verdict.Valid {
+		first := verdict.Errors[0]
+		return "", problem(ErrSchemaIncompatible, first.Path(), first.Message())
+	}
+	return data, nil
+}
+
 func (b *builder[T]) render() (string, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.cachedXML != "" {
 		return b.cachedXML, nil
 	}
-	data, err := b.doc.render(true)
+	data, err := b.renderChecked()
 	if err == nil {
 		b.cachedXML = data
 	}
@@ -215,7 +244,7 @@ func (b *builder[T]) validate() error {
 	if b.cachedXML != "" {
 		return nil
 	}
-	_, err := b.doc.render(true)
+	_, err := b.renderChecked()
 	return err
 }
 

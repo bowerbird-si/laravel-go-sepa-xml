@@ -10,16 +10,27 @@ import (
 )
 
 type validationSettings struct {
-	strict bool
-	limits Limits
+	strict             bool
+	paymentPolicy      bool
+	limits             Limits
+	allowOmittedAgents bool
+	allowCustomDueDate bool
 }
 
 // ValidationOption controls built-in schema validation.
 type ValidationOption func(*validationSettings)
 
-// WithStrictEPC enables additional EPC SEPA constraints, such as EUR-only amounts.
+// WithStrictEPC enables additional EPC SEPA constraints (EUR-only amounts, 70-character party names,
+// at most 2 address lines, EPC creditor scheme pattern, and positive whole-cent payment policy bounds).
 func WithStrictEPC(strict bool) ValidationOption {
 	return func(s *validationSettings) { s.strict = strict }
+}
+
+// WithPaymentPolicy enforces positive whole-cent transaction amounts (0.01 to 999999999.99)
+// and the 18-digit aggregate control-sum ceiling (9999999999999999.99) on all formats,
+// including base ISO variant 1 documents without a group control sum.
+func WithPaymentPolicy(enforce bool) ValidationOption {
+	return func(s *validationSettings) { s.paymentPolicy = enforce }
 }
 
 // WithValidationLimits applies XML, payment, transaction and field size limits to validation.
@@ -32,16 +43,23 @@ func validationOptions(limits Limits, opts []ValidationOption) []ValidationOptio
 }
 
 // ValidateXML checks the SEPA structures and datatypes defined for format (PHP: TransferFile XSD validation).
+// By default on variant 1, it enforces base ISO 20022 XSD rules (which permit up to 5 fractional digits and
+// non-EUR currencies). Pass WithPaymentPolicy(true) to enforce positive whole-cent SEPA amount limits across
+// all currencies, or WithStrictEPC(true) to enforce full EPC132-08/EPC130-08/EPC131-08 scheme rules.
 // Schema violations return an invalid result. Unsupported formats and resource or encoding failures return an error.
 func ValidateXML(xmlData string, format MessageFormat, opts ...ValidationOption) (ValidationResult, error) {
-	if !format.IsSupported() {
-		return ValidationResult{}, problem(ErrUnsupportedFormat, "MessageFormat", "format is outside the supported catalogue")
-	}
 	var settings validationSettings
 	for _, option := range opts {
 		if option != nil {
 			option(&settings)
 		}
+	}
+	return validateXMLWithSettings(xmlData, format, settings)
+}
+
+func validateXMLWithSettings(xmlData string, format MessageFormat, settings validationSettings) (ValidationResult, error) {
+	if !format.IsSupported() {
+		return ValidationResult{}, problem(ErrUnsupportedFormat, "MessageFormat", "format is outside the supported catalogue")
 	}
 	limits, err := settings.limits.resolve()
 	if err != nil {
@@ -50,11 +68,21 @@ func ValidateXML(xmlData string, format MessageFormat, opts ...ValidationOption)
 	if err = checkString(xmlData, "XML", limits.MaxXMLBytes); err != nil {
 		return ValidationResult{}, err
 	}
-	v := schemaValidator{
-		decoder:   xml.NewDecoder(strings.NewReader(strings.TrimPrefix(xmlData, "\uFEFF"))),
-		namespace: format.namespace(), limits: limits,
+	trimmed := strings.TrimPrefix(xmlData, "\uFEFF")
+	preViolations, preErr := prescanXML(trimmed, limits)
+	if preErr != nil {
+		return ValidationResult{}, preErr
 	}
-	v.document(schemaFor(format, settings.strict))
+	if len(preViolations) > 0 {
+		return ValidationResult{Valid: false, Errors: preViolations}, nil
+	}
+	v := schemaValidator{
+		decoder:       xml.NewDecoder(strings.NewReader(trimmed)),
+		namespace:     format.namespace(),
+		limits:        limits,
+		paymentPolicy: settings.paymentPolicy || settings.strict || format.variant != 1,
+	}
+	v.document(schemaFor(format, settings))
 	if v.err != nil {
 		return ValidationResult{}, v.err
 	}
@@ -112,10 +140,11 @@ func role(element elementRule, kind totalKind) elementRule {
 
 const noMaximum = int(^uint(0) >> 1)
 
-func schemaFor(f MessageFormat, strict bool) elementRule {
+func schemaFor(f MessageFormat, settings validationSettings) elementRule {
 	legacy := f.variant != 1
 	credit := f.IsCreditTransfer()
-	sepa := legacy || strict
+	sepa := legacy || settings.strict
+	paymentPolicy := sepa || settings.paymentPolicy
 	nameLimit := 140
 	if sepa {
 		nameLimit = 70
@@ -136,11 +165,11 @@ func schemaFor(f MessageFormat, strict bool) elementRule {
 		)))))
 	}
 	count := role(leaf("NbOfTxs", func(s string) bool { return len(s) > 0 && len(s) <= 15 && allBytes(s, asciiDigit) }), declaredCount)
-	sum := role(leaf("CtrlSum", decimal(false)), declaredSum)
+	sum := role(leaf("CtrlSum", controlSumCheck(paymentPolicy)), declaredSum)
 	group := role(node("GrpHdr", required(leaf("MsgId", id35)), required(leaf("CreDtTm", isoDateTime)),
 		required(count), optional(sum), required(node("InitgPty", name, optional(organization(!credit))))), groupTotal)
 
-	amount := leaf("InstdAmt", decimal(sepa))
+	amount := leaf("InstdAmt", decimal(paymentPolicy))
 	currency := currencyCode(sepa)
 	amount.currency = currency
 	amount.total = transactionTotal
@@ -160,6 +189,13 @@ func schemaFor(f MessageFormat, strict bool) elementRule {
 		}
 		return node(tag, required(fin))
 	}
+	agentRule := func(tag string, onlyBIC, alwaysOptional bool) childRule {
+		a := agent(tag, onlyBIC)
+		if alwaysOptional || settings.allowOmittedAgents {
+			return optional(a)
+		}
+		return required(a)
+	}
 	schemeID := id35
 	if sepa {
 		schemeID = creditorIdentifier
@@ -171,7 +207,7 @@ func schemaFor(f MessageFormat, strict bool) elementRule {
 	if f.allowsUETRAndFloor() {
 		paymentID.children = append(paymentID.children, optional(leaf("UETR", validUETR)))
 	}
-	address := postalRules(f)
+	address := postalRules(f, settings.strict)
 	party := func(tag string) elementRule { return node(tag, name, optional(address)) }
 	svc := node("SvcLvl", required(leaf("Cd", oneOf("SEPA"))))
 	localCode := oneOf("CORE", "B2B", "COR1")
@@ -210,12 +246,16 @@ func schemaFor(f MessageFormat, strict bool) elementRule {
 		required(leaf("PmtMtd", oneOf("DD"))), optional(leaf("BtchBookg", xmlBoolean)),
 		required(count), required(sum), required(paymentType)), paymentTotal)
 	charge := required(leaf("ChrgBr", oneOf("SLEV")))
+	dueDateCheck := isoDate
+	if settings.allowCustomDueDate {
+		dueDateCheck = textLength(35)
+	}
 
 	if credit {
 		payment.children[1] = required(leaf("PmtMtd", oneOf("TRF")))
-		reqDate := leaf("ReqdExctnDt", isoDate)
+		reqDate := leaf("ReqdExctnDt", dueDateCheck)
 		if f.wrappedExecutionDate() {
-			reqDate = node("ReqdExctnDt", required(leaf("Dt", isoDate)))
+			reqDate = node("ReqdExctnDt", required(leaf("Dt", dueDateCheck)))
 		}
 		txType := node("PmtTpInf", optional(svc))
 		if !legacy {
@@ -224,10 +264,10 @@ func schemaFor(f MessageFormat, strict bool) elementRule {
 		txType.children = append(txType.children, optional(category))
 		purpose := node("Purp", required(leaf("Cd", textLength(4))))
 		tx := role(node("CdtTrfTxInf", required(paymentID), optional(txType), required(node("Amt", required(amount))),
-			optional(agent("CdtrAgt", legacy)), required(party("Cdtr")), required(account("CdtrAcct", false)),
+			agentRule("CdtrAgt", legacy, true), required(party("Cdtr")), required(account("CdtrAcct", false)),
 			optional(purpose), optional(remittance)), transactionCount)
 		payment.children = append(payment.children, required(reqDate), required(node("Dbtr", name, optional(organization(false)))),
-			required(account("DbtrAcct", true)), required(agent("DbtrAgt", f.variant == 2)), charge, repeated(tx, 1, noMaximum))
+			required(account("DbtrAcct", true)), agentRule("DbtrAgt", f.variant == 2, false), charge, repeated(tx, 1, noMaximum))
 	} else {
 		mandateID := id35
 		if legacy {
@@ -248,20 +288,22 @@ func schemaFor(f MessageFormat, strict bool) elementRule {
 		mandate := node("MndtRltdInf", required(leaf("MndtId", mandateID)), required(leaf("DtOfSgntr", isoDate)),
 			optional(leaf("AmdmntInd", xmlBoolean)), optional(amendment))
 		tx := role(node("DrctDbtTxInf", required(paymentID), required(amount), required(node("DrctDbtTx", required(mandate))),
-			required(agent("DbtrAgt", f.variant == 2)), required(party("Dbtr")), required(account("DbtrAcct", false)),
+			agentRule("DbtrAgt", f.variant == 2, false), required(party("Dbtr")), required(account("DbtrAcct", false)),
 			optional(node("UltmtDbtr", name)), optional(remittance)), transactionCount)
-		payment.children = append(payment.children, required(leaf("ReqdColltnDt", isoDate)), required(party("Cdtr")),
-			required(account("CdtrAcct", false)), required(agent("CdtrAgt", f.variant == 2)), charge, required(creditorScheme),
+		payment.children = append(payment.children, required(leaf("ReqdColltnDt", dueDateCheck)), required(party("Cdtr")),
+			required(account("CdtrAcct", false)), agentRule("CdtrAgt", f.variant == 2, false), charge, required(creditorScheme),
 			repeated(tx, 1, noMaximum))
 	}
 	return node("Document", required(role(node(f.initiationTag(), required(group), repeated(payment, 1, noMaximum)), documentTotal)))
 }
 
-func postalRules(f MessageFormat) elementRule {
+func postalRules(f MessageFormat, strict bool) elementRule {
 	var fields []childRule
 	maxLines := 2
 	if f.variant == 1 {
-		maxLines = 7
+		if !strict {
+			maxLines = 7
+		}
 		fields = append(fields, optional(leaf("StrtNm", textLength(70))), optional(leaf("BldgNb", textLength(16))))
 		if f.allowsUETRAndFloor() {
 			fields = append(fields, optional(leaf("Flr", textLength(70))))
@@ -277,6 +319,7 @@ type schemaValidator struct {
 	decoder                *xml.Decoder
 	namespace              string
 	limits                 Limits
+	paymentPolicy          bool
 	payments, transactions int
 	violations             []ValidationError
 	err                    *Error
@@ -385,9 +428,13 @@ func (v *schemaValidator) attributes(start xml.StartElement, rule elementRule, p
 		}
 		switch {
 		case a.Name.Space == "xmlns" || a.Name.Space == "" && a.Name.Local == "xmlns":
-			// Namespace scopes are resolved by the decoder.
+			if len(a.Value) > v.limits.MaxStringBytes {
+				v.err = problem(ErrLimitExceeded, "xmlns", "namespace attribute exceeds the byte limit")
+			}
 		case rule.name == "Document" && a.Name.Space == xsiNamespace && a.Name.Local == "schemaLocation":
-			// This attribute is a hint. Validation never resolves the schema URL.
+			if len(a.Value) > v.limits.MaxStringBytes {
+				v.err = problem(ErrLimitExceeded, "schemaLocation", "attribute exceeds the byte limit")
+			}
 		case rule.currency != nil && !hasCurrency && a.Name.Space == "" && a.Name.Local == "Ccy":
 			if len(a.Value) > v.limits.MaxStringBytes {
 				v.err = problem(ErrLimitExceeded, "Ccy", "attribute exceeds the byte limit")
@@ -516,6 +563,9 @@ func (v *schemaValidator) complete(rule elementRule, path, text string, totals s
 		}
 		if totals.count != totals.actualCount {
 			v.fail(headerPath+"/NbOfTxs", "arithmetic.count", "declared transaction count differs from actual count")
+		}
+		if totals.actualSum != nil && totals.actualSum.Cmp(maxAggregateScaled(v.paymentPolicy)) > 0 {
+			v.fail(headerPath+"/CtrlSum", "arithmetic.ceiling", "aggregate control sum exceeds the maximum allowed total")
 		}
 		if totals.sum != nil && (totals.actualSum == nil || totals.sum.Cmp(totals.actualSum) != 0) {
 			v.fail(headerPath+"/CtrlSum", "arithmetic.sum", "declared control sum differs from actual sum")
@@ -655,8 +705,36 @@ func scaledDecimal(s string, scale int) (*big.Int, bool) {
 	return value, true
 }
 
-func decimal(sepa bool) fieldCheck {
-	if sepa {
+var (
+	// Scale-5 representation of 9999999999999999.99 (18 total digits, 2 decimal places).
+	maxPaymentAggregateScaled, _ = new(big.Int).SetString("999999999999999999000", 10)
+	// Scale-5 representation of 9999999999999.99999 / 18 total digits upper bound.
+	maxISOAggregateScaled, _ = new(big.Int).SetString("99999999999999999900000", 10)
+)
+
+func maxAggregateScaled(paymentPolicy bool) *big.Int {
+	if paymentPolicy {
+		return maxPaymentAggregateScaled
+	}
+	return maxISOAggregateScaled
+}
+
+func controlSumCheck(paymentPolicy bool) fieldCheck {
+	if paymentPolicy {
+		maximum := big.NewInt(MaxControlSumCents)
+		return func(s string) bool {
+			amount, ok := scaledDecimal(s, 2)
+			return ok && amount.Cmp(maximum) <= 0
+		}
+	}
+	return func(s string) bool {
+		_, ok := scaledDecimal(s, 5)
+		return ok
+	}
+}
+
+func decimal(paymentPolicy bool) fieldCheck {
+	if paymentPolicy {
 		minimum := big.NewInt(MinAmountCents)
 		maximum := big.NewInt(MaxAmountCents)
 		return func(s string) bool {
@@ -668,4 +746,393 @@ func decimal(sepa bool) fieldCheck {
 		_, ok := scaledDecimal(s, 5)
 		return ok
 	}
+}
+
+const (
+	xmlNamespaceURI   = "http://www.w3.org/XML/1998/namespace"
+	xmlnsNamespaceURI = "http://www.w3.org/2000/xmlns/"
+	maxXMLAttributes  = 16
+)
+
+// prescanXML enforces lexical bounds and XML 1.0 / Namespaces 1.0 constraints on raw input bytes
+// before encoding/xml allocates tokens, attributes, or unescaped character strings.
+func prescanXML(raw string, limits Limits) ([]ValidationError, *Error) {
+	maxTagBytes := limits.MaxStringBytes*8 + 256
+	if maxTagBytes <= 0 || maxTagBytes > limits.MaxXMLBytes {
+		maxTagBytes = limits.MaxXMLBytes
+	}
+	maxTextBytes := limits.MaxStringBytes * 6
+	if maxTextBytes <= 0 || maxTextBytes > limits.MaxXMLBytes {
+		maxTextBytes = limits.MaxXMLBytes
+	}
+	n := len(raw)
+	i := 0
+	for i < n {
+		if raw[i] != '<' {
+			start := i
+			hasNonSpace := false
+			for i < n && raw[i] != '<' {
+				b := raw[i]
+				if b == ']' && i+2 < n && raw[i+1] == ']' && raw[i+2] == '>' {
+					return []ValidationError{{"/Document", "xml.syntax", "character data cannot contain ]]>"}}, nil
+				}
+				if b == '&' {
+					next, ok := scanXMLReference(raw, i)
+					if !ok {
+						return []ValidationError{{"/Document", "xml.charref", "invalid or forbidden XML character reference"}}, nil
+					}
+					hasNonSpace = true
+					if next-start > maxTextBytes {
+						return nil, problem(ErrLimitExceeded, "XML", "character data exceeds the byte limit")
+					}
+					i = next
+					continue
+				}
+				if b != ' ' && b != '\t' && b != '\r' && b != '\n' {
+					hasNonSpace = true
+				}
+				if hasNonSpace && i-start+1 > maxTextBytes {
+					return nil, problem(ErrLimitExceeded, "XML", "character data exceeds the byte limit")
+				}
+				i++
+			}
+			continue
+		}
+		// Starts with '<'
+		if i+1 >= n {
+			return []ValidationError{{"/Document", "xml.syntax", "unterminated XML markup"}}, nil
+		}
+		switch raw[i+1] {
+		case '!':
+			if strings.HasPrefix(raw[i:], "<!--") {
+				end := strings.Index(raw[i+4:], "-->")
+				if end < 0 {
+					return []ValidationError{{"/Document", "xml.syntax", "unterminated XML comment"}}, nil
+				}
+				body := raw[i+4 : i+4+end]
+				if len(body) > limits.MaxStringBytes {
+					return nil, problem(ErrLimitExceeded, "XML", "comment exceeds the byte limit")
+				}
+				if strings.Contains(body, "--") || strings.HasSuffix(body, "-") {
+					return []ValidationError{{"/Document", "xml.syntax", "malformed XML comment"}}, nil
+				}
+				i = i + 4 + end + 3
+				continue
+			}
+			return []ValidationError{{"/Document", "xml.directive", "XML directives are forbidden"}}, nil
+		case '?':
+			end := strings.Index(raw[i+2:], "?>")
+			if end < 0 {
+				return []ValidationError{{"/Document", "xml.syntax", "unterminated processing instruction"}}, nil
+			}
+			body := raw[i+2 : i+2+end]
+			if len(body) > limits.MaxStringBytes {
+				return nil, problem(ErrLimitExceeded, "XML", "processing instruction exceeds the byte limit")
+			}
+			targetEnd := 0
+			for targetEnd < len(body) && !isXMLSpaceByte(body[targetEnd]) {
+				targetEnd++
+			}
+			target := body[:targetEnd]
+			if strings.EqualFold(target, "xml") {
+				if i != 0 || target != "xml" || !validXMLDeclaration(body[targetEnd:]) {
+					return []ValidationError{{"/Document", "xml.declaration", "malformed or misplaced XML declaration"}}, nil
+				}
+			}
+			i = i + 2 + end + 2
+		case '/':
+			end := strings.IndexByte(raw[i+2:], '>')
+			if end < 0 {
+				return []ValidationError{{"/Document", "xml.syntax", "unterminated end tag"}}, nil
+			}
+			if end+3 > maxTagBytes {
+				return nil, problem(ErrLimitExceeded, "XML", "tag exceeds the byte limit")
+			}
+			i = i + 2 + end + 1
+		default:
+			next, violations, err := scanStartTag(raw, i, maxTagBytes, limits.MaxStringBytes)
+			if err != nil {
+				return nil, err
+			}
+			if len(violations) > 0 {
+				return violations, nil
+			}
+			i = next
+		}
+	}
+	return nil, nil
+}
+
+func isXMLSpaceByte(b byte) bool {
+	return b == ' ' || b == '\t' || b == '\r' || b == '\n'
+}
+
+func scanXMLReference(raw string, start int) (int, bool) {
+	semi := strings.IndexByte(raw[start+1:], ';')
+	if semi <= 0 || semi > 16 {
+		return 0, false
+	}
+	ref := raw[start+1 : start+1+semi]
+	end := start + 1 + semi + 1
+	switch ref {
+	case "amp", "lt", "gt", "quot", "apos":
+		return end, true
+	}
+	if ref[0] != '#' || len(ref) < 2 {
+		return 0, false
+	}
+	var value uint64
+	var err error
+	if ref[1] == 'x' {
+		if len(ref) < 3 || !allBytes(ref[2:], func(b byte) bool {
+			return asciiDigit(b) || (b >= 'a' && b <= 'f') || (b >= 'A' && b <= 'F')
+		}) {
+			return 0, false
+		}
+		value, err = strconv.ParseUint(ref[2:], 16, 32)
+	} else {
+		if !allBytes(ref[1:], asciiDigit) {
+			return 0, false
+		}
+		value, err = strconv.ParseUint(ref[1:], 10, 32)
+	}
+	if err != nil || value > 0x10ffff || (value >= 0xd800 && value <= 0xdfff) || !xmlRune(rune(value)) {
+		return 0, false
+	}
+	return end, true
+}
+
+func validXMLDeclaration(rest string) bool {
+	i := 0
+	n := len(rest)
+	skipSpace := func() bool {
+		start := i
+		for i < n && isXMLSpaceByte(rest[i]) {
+			i++
+		}
+		return i > start
+	}
+	readAttr := func(expectedName string) (string, bool) {
+		if !strings.HasPrefix(rest[i:], expectedName) {
+			return "", false
+		}
+		i += len(expectedName)
+		for i < n && isXMLSpaceByte(rest[i]) {
+			i++
+		}
+		if i >= n || rest[i] != '=' {
+			return "", false
+		}
+		i++
+		for i < n && isXMLSpaceByte(rest[i]) {
+			i++
+		}
+		if i >= n || (rest[i] != '"' && rest[i] != '\'') {
+			return "", false
+		}
+		quote := rest[i]
+		i++
+		valStart := i
+		for i < n && rest[i] != quote {
+			i++
+		}
+		if i >= n {
+			return "", false
+		}
+		val := rest[valStart:i]
+		i++
+		return val, true
+	}
+
+	if !skipSpace() {
+		return false
+	}
+	version, ok := readAttr("version")
+	if !ok || version != "1.0" {
+		return false
+	}
+	hadSpace := skipSpace()
+	if i < n && strings.HasPrefix(rest[i:], "encoding") {
+		if !hadSpace {
+			return false
+		}
+		enc, ok := readAttr("encoding")
+		if !ok || !strings.EqualFold(enc, "UTF-8") {
+			return false
+		}
+		hadSpace = skipSpace()
+	}
+	if i < n && strings.HasPrefix(rest[i:], "standalone") {
+		if !hadSpace {
+			return false
+		}
+		standalone, ok := readAttr("standalone")
+		if !ok || (standalone != "yes" && standalone != "no") {
+			return false
+		}
+		skipSpace()
+	}
+	return i == n
+}
+
+func scanStartTag(raw string, start, maxTagBytes, maxStringBytes int) (int, []ValidationError, *Error) {
+	n := len(raw)
+	limit := start + maxTagBytes
+	if limit > n {
+		limit = n
+	}
+	i := start + 1
+	// Skip element name.
+	for i < limit && !isXMLSpaceByte(raw[i]) && raw[i] != '>' && raw[i] != '/' {
+		if raw[i] == '<' {
+			return 0, []ValidationError{{"/Document", "xml.syntax", "malformed start tag"}}, nil
+		}
+		i++
+	}
+	attrs := 0
+	for i < limit {
+		for i < limit && isXMLSpaceByte(raw[i]) {
+			i++
+		}
+		if i >= limit {
+			break
+		}
+		if raw[i] == '>' {
+			return i + 1, nil, nil
+		}
+		if raw[i] == '/' {
+			if i+1 < limit && raw[i+1] == '>' {
+				return i + 2, nil, nil
+			}
+			return 0, []ValidationError{{"/Document", "xml.syntax", "malformed empty-element tag"}}, nil
+		}
+		attrs++
+		if attrs > maxXMLAttributes {
+			return 0, nil, problem(ErrLimitExceeded, "XML", "element exceeds the attribute count limit")
+		}
+		nameStart := i
+		for i < limit && !isXMLSpaceByte(raw[i]) && raw[i] != '=' && raw[i] != '>' && raw[i] != '<' {
+			i++
+		}
+		attrName := raw[nameStart:i]
+		if len(attrName) == 0 || len(attrName) > maxStringBytes {
+			if len(attrName) > maxStringBytes {
+				return 0, nil, problem(ErrLimitExceeded, "XML", "attribute name exceeds the byte limit")
+			}
+			return 0, []ValidationError{{"/Document", "xml.syntax", "malformed attribute"}}, nil
+		}
+		for i < limit && isXMLSpaceByte(raw[i]) {
+			i++
+		}
+		if i >= limit || raw[i] != '=' {
+			return 0, []ValidationError{{"/Document", "xml.syntax", "malformed attribute"}}, nil
+		}
+		i++
+		for i < limit && isXMLSpaceByte(raw[i]) {
+			i++
+		}
+		if i >= limit || (raw[i] != '"' && raw[i] != '\'') {
+			return 0, []ValidationError{{"/Document", "xml.syntax", "malformed attribute value"}}, nil
+		}
+		quote := raw[i]
+		i++
+		valStart := i
+		for i < limit && raw[i] != quote {
+			if raw[i] == '<' {
+				return 0, []ValidationError{{"/Document", "xml.syntax", "malformed attribute value"}}, nil
+			}
+			if raw[i] == '&' {
+				next, ok := scanXMLReference(raw, i)
+				if !ok || next > limit {
+					return 0, []ValidationError{{"/Document", "xml.charref", "invalid or forbidden XML character reference"}}, nil
+				}
+				if next-valStart > maxStringBytes {
+					return 0, nil, problem(ErrLimitExceeded, "XML", "attribute exceeds the byte limit")
+				}
+				i = next
+				continue
+			}
+			if i-valStart+1 > maxStringBytes {
+				return 0, nil, problem(ErrLimitExceeded, "XML", "attribute exceeds the byte limit")
+			}
+			i++
+		}
+		if i >= limit {
+			break
+		}
+		rawVal := raw[valStart:i]
+		i++
+		if attrName == "xmlns" || strings.HasPrefix(attrName, "xmlns:") {
+			if !validNamespaceBinding(attrName, unescapeBasicEntities(rawVal)) {
+				return 0, []ValidationError{{"/Document", "xml.namespace", "invalid or reserved XML namespace binding"}}, nil
+			}
+		}
+	}
+	if limit < n {
+		return 0, nil, problem(ErrLimitExceeded, "XML", "tag exceeds the byte limit")
+	}
+	return 0, []ValidationError{{"/Document", "xml.syntax", "unterminated start tag"}}, nil
+}
+
+func unescapeBasicEntities(s string) string {
+	if !strings.ContainsRune(s, '&') {
+		return s
+	}
+	var b strings.Builder
+	b.Grow(len(s))
+	for i := 0; i < len(s); {
+		if s[i] != '&' {
+			b.WriteByte(s[i])
+			i++
+			continue
+		}
+		semi := strings.IndexByte(s[i+1:], ';')
+		if semi <= 0 {
+			b.WriteByte(s[i])
+			i++
+			continue
+		}
+		ref := s[i+1 : i+1+semi]
+		i += semi + 2
+		switch ref {
+		case "amp":
+			b.WriteByte('&')
+		case "lt":
+			b.WriteByte('<')
+		case "gt":
+			b.WriteByte('>')
+		case "quot":
+			b.WriteByte('"')
+		case "apos":
+			b.WriteByte('\'')
+		default:
+			if len(ref) >= 2 && ref[0] == '#' {
+				var v uint64
+				if ref[1] == 'x' {
+					v, _ = strconv.ParseUint(ref[2:], 16, 32)
+				} else {
+					v, _ = strconv.ParseUint(ref[1:], 10, 32)
+				}
+				b.WriteRune(rune(v))
+			}
+		}
+	}
+	return b.String()
+}
+
+func validNamespaceBinding(attrName, uri string) bool {
+	if attrName == "xmlns" {
+		return uri != xmlNamespaceURI && uri != xmlnsNamespaceURI
+	}
+	prefix := strings.TrimPrefix(attrName, "xmlns:")
+	if prefix == "" || prefix == "xmlns" {
+		return false
+	}
+	if prefix == "xml" {
+		return uri == xmlNamespaceURI
+	}
+	if uri == "" || uri == xmlNamespaceURI || uri == xmlnsNamespaceURI {
+		return false
+	}
+	return true
 }
