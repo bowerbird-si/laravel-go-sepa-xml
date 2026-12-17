@@ -5,7 +5,7 @@ Install `laravel-go-sepa-xml`, generate your first ISO 20022 `pain.001` SEPA cre
 ## Prerequisites
 
 - Go 1.27 or newer
-- For Laravel integration: `go.laravel.com` v0.3.0
+- For Laravel integration: `go.laravel.com` v0.4.0
 
 ## Install
 
