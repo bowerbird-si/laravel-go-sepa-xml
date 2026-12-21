@@ -690,4 +690,142 @@ func TestSecurityHardeningAndStrictRules(t *testing.T) {
 		}
 		assertSchema(t, xmlOut, df.Format(), true, WithStrictEPC(true))
 	})
+
+	t.Run("base ISO allows omitted PmtInf CtrlSum and wrapped ReqdExctnDt DtTm while strict EPC rejects both", func(t *testing.T) {
+		h, p, tx := fixtureCredit()
+		data, err := creditXML(t, h, p, tx)
+		mustFixture(t, err)
+		f := DefaultCreditTransferFormat() // pain.001.001.09
+
+		// Omit PmtInf/CtrlSum (the second CtrlSum in the document, after GrpHdr/CtrlSum).
+		firstIdx := strings.Index(data, "<CtrlSum>")
+		secondIdx := strings.Index(data[firstIdx+1:], "      <CtrlSum>123.45</CtrlSum>\n")
+		if secondIdx < 0 {
+			t.Fatalf("could not locate PmtInf CtrlSum in:\n%s", data)
+		}
+		cut := firstIdx + 1 + secondIdx
+		noPmtSum := data[:cut] + data[cut+len("      <CtrlSum>123.45</CtrlSum>\n"):]
+		assertSchema(t, noPmtSum, f, true)
+		assertSchema(t, noPmtSum, f, false, WithStrictEPC(true))
+
+		// Replace <ReqdExctnDt><Dt>...</Dt></ReqdExctnDt> with <ReqdExctnDt><DtTm>...</DtTm></ReqdExctnDt>.
+		dtStart := strings.Index(data, "<ReqdExctnDt>")
+		dtEnd := strings.Index(data, "</ReqdExctnDt>") + len("</ReqdExctnDt>")
+		for _, stamp := range []string{"2026-06-20T10:15:30Z", "2026-06-20T24:00:00Z", "2026-06-20T24:00:00.000Z"} {
+			withDtTm := data[:dtStart] + "<ReqdExctnDt><DtTm>" + stamp + "</DtTm></ReqdExctnDt>" + data[dtEnd:]
+			assertSchema(t, withDtTm, f, true)
+			assertSchema(t, withDtTm, f, false, WithStrictEPC(true))
+		}
+		for _, badStamp := range []string{"2026-06-20T24:00:01Z", "2026-06-20T24:00:00.1Z"} {
+			withBadDtTm := data[:dtStart] + "<ReqdExctnDt><DtTm>" + badStamp + "</DtTm></ReqdExctnDt>" + data[dtEnd:]
+			assertSchema(t, withBadDtTm, f, false)
+		}
+		// pain.001.001.08 also accepts DtTm (including 24:00:00) in base ISO mode.
+		f08 := Pain00100108()
+		data08, err := creditXML(t, h, p, tx, WithFormat(f08))
+		mustFixture(t, err)
+		dtStart08 := strings.Index(data08, "<ReqdExctnDt>")
+		dtEnd08 := strings.Index(data08, "</ReqdExctnDt>") + len("</ReqdExctnDt>")
+		for _, stamp := range []string{"2026-06-20T10:15:30Z", "2026-06-20T24:00:00Z"} {
+			withDtTm08 := data08[:dtStart08] + "<ReqdExctnDt><DtTm>" + stamp + "</DtTm></ReqdExctnDt>" + data08[dtEnd08:]
+			assertSchema(t, withDtTm08, f08, true)
+			assertSchema(t, withDtTm08, f08, false, WithStrictEPC(true))
+		}
+	})
+
+	t.Run("strict EPC requires TwnNm and Ctry on structured PstlAdr and single scheme on pain.008", func(t *testing.T) {
+		h, p, tx := fixtureCredit()
+		f := DefaultCreditTransferFormat()
+
+		// Structured address with both TwnNm and Ctry passes strict EPC.
+		txBoth := tx
+		txBoth.Address = PostalAddress{StreetName: "Main Street", TownName: "Exampletown", Country: "BE"}
+		xmlBoth, err := creditXML(t, h, p, txBoth)
+		mustFixture(t, err)
+		assertSchema(t, xmlBoth, f, true, WithStrictEPC(true))
+
+		// Structured address missing TwnNm passes base ISO but fails strict EPC.
+		txNoTown := tx
+		txNoTown.Address = PostalAddress{StreetName: "Main Street", Country: "BE"}
+		xmlNoTown, err := creditXML(t, h, p, txNoTown)
+		mustFixture(t, err)
+		assertSchema(t, xmlNoTown, f, true)
+		assertSchema(t, xmlNoTown, f, false, WithStrictEPC(true))
+
+		// Structured address missing Ctry passes base ISO but fails strict EPC.
+		txNoCtry := tx
+		txNoCtry.Address = PostalAddress{StreetName: "Main Street", TownName: "Exampletown"}
+		xmlNoCtry, err := creditXML(t, h, p, txNoCtry)
+		mustFixture(t, err)
+		assertSchema(t, xmlNoCtry, f, true)
+		assertSchema(t, xmlNoCtry, f, false, WithStrictEPC(true))
+
+		// Whitespace-only TwnNm fails strict EPC (and empty / country-only PstlAdr also fail).
+		xmlBlankTown := strings.Replace(xmlBoth, "<TwnNm>Exampletown</TwnNm>", "<TwnNm>   </TwnNm>", 1)
+		assertSchema(t, xmlBlankTown, f, true)
+		assertSchema(t, xmlBlankTown, f, false, WithStrictEPC(true))
+
+		addrStart := strings.Index(xmlBoth, "<PstlAdr>")
+		addrEnd := strings.Index(xmlBoth, "</PstlAdr>") + len("</PstlAdr>")
+		if addrStart < 0 || addrEnd < addrStart {
+			t.Fatal("failed to construct empty PstlAdr fixture")
+		}
+		xmlEmptyAddr := xmlBoth[:addrStart] + "<PstlAdr/>" + xmlBoth[addrEnd:]
+		assertSchema(t, xmlEmptyAddr, f, true)
+		assertSchema(t, xmlEmptyAddr, f, false, WithStrictEPC(true))
+
+		txCountryOnly := tx
+		txCountryOnly.Address = PostalAddress{Country: "BE"}
+		xmlCountryOnly, err := creditXML(t, h, p, txCountryOnly)
+		mustFixture(t, err)
+		assertSchema(t, xmlCountryOnly, f, true)
+		assertSchema(t, xmlCountryOnly, f, false, WithStrictEPC(true))
+
+		// Unstructured address (AdrLine with or without Ctry, no structured fields) remains allowed in strict EPC.
+		txUnstructured := tx
+		txUnstructured.Address = PostalAddress{Lines: []string{"Line 1"}}
+		xmlUnstructured, err := creditXML(t, h, p, txUnstructured)
+		mustFixture(t, err)
+		assertSchema(t, xmlUnstructured, f, true, WithStrictEPC(true))
+
+		txUnstructuredCtry := tx
+		txUnstructuredCtry.Address = PostalAddress{Country: "BE", Lines: []string{"Line 1"}}
+		xmlUnstructuredCtry, err := creditXML(t, h, p, txUnstructuredCtry)
+		mustFixture(t, err)
+		assertSchema(t, xmlUnstructuredCtry, f, true, WithStrictEPC(true))
+
+		// Strict EPC pain.008 rejects COR1 and mixed CORE+B2B schemes, while allowing two CORE blocks.
+		dh, dp1, dt := fixtureDebit()
+		dp1.ID = "DD-1"
+		dp1.LocalInstrumentCode = CORE
+		dp1.Transactions = []DirectDebitTransaction{dt}
+		dp2 := dp1
+		dp2.ID = "DD-2"
+		dp2.LocalInstrumentCode = CORE
+		dfSame := NewDirectDebitFile(dh)
+		mustFixture(t, dfSame.AddPayment(dp1))
+		mustFixture(t, dfSame.AddPayment(dp2))
+		sameXML, err := dfSame.RenderXML()
+		mustFixture(t, err)
+		assertSchema(t, sameXML, dfSame.Format(), true, WithStrictEPC(true))
+
+		dpCOR1 := dp1
+		dpCOR1.LocalInstrumentCode = COR1
+		dfCOR1 := NewDirectDebitFile(dh)
+		mustFixture(t, dfCOR1.AddPayment(dpCOR1))
+		cor1XML, err := dfCOR1.RenderXML()
+		mustFixture(t, err)
+		assertSchema(t, cor1XML, dfCOR1.Format(), true)
+		assertSchema(t, cor1XML, dfCOR1.Format(), false, WithStrictEPC(true))
+
+		dpMixed := dp2
+		dpMixed.LocalInstrumentCode = B2B
+		dfMixed := NewDirectDebitFile(dh)
+		mustFixture(t, dfMixed.AddPayment(dp1))
+		mustFixture(t, dfMixed.AddPayment(dpMixed))
+		mixedXML, err := dfMixed.RenderXML()
+		mustFixture(t, err)
+		assertSchema(t, mixedXML, dfMixed.Format(), true)
+		assertSchema(t, mixedXML, dfMixed.Format(), false, WithStrictEPC(true))
+	})
 }

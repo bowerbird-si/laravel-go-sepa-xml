@@ -117,6 +117,8 @@ const (
 	transactionCount
 	declaredCount
 	declaredSum
+	postalAddressStrict
+	debitScheme
 )
 
 func node(name string, children ...childRule) elementRule {
@@ -214,7 +216,11 @@ func schemaFor(f MessageFormat, settings validationSettings) elementRule {
 	if !credit && sepa {
 		localCode = oneOf("CORE", "B2B")
 	}
-	local := node("LclInstrm", required(leaf("Cd", localCode)))
+	localCd := leaf("Cd", localCode)
+	if !credit && settings.strict {
+		localCd = role(localCd, debitScheme)
+	}
+	local := node("LclInstrm", required(localCd))
 	if credit {
 		local = choice("LclInstrm", leaf("Cd", localCode), leaf("Prtry", textLength(35)))
 	}
@@ -242,9 +248,13 @@ func schemaFor(f MessageFormat, settings validationSettings) elementRule {
 	)
 	ref := node("CdtrRefInf", required(refType), required(leaf("Ref", id35)))
 	remittance := choice("RmtInf", leaf("Ustrd", textLength(140)), node("Strd", required(ref)))
+	pmtSum := optional(sum)
+	if sepa {
+		pmtSum = required(sum)
+	}
 	payment := role(node("PmtInf", required(leaf("PmtInfId", id35)),
 		required(leaf("PmtMtd", oneOf("DD"))), optional(leaf("BtchBookg", xmlBoolean)),
-		required(count), required(sum), required(paymentType)), paymentTotal)
+		required(count), pmtSum, required(paymentType)), paymentTotal)
 	charge := required(leaf("ChrgBr", oneOf("SLEV")))
 	dueDateCheck := isoDate
 	if settings.allowCustomDueDate {
@@ -255,7 +265,11 @@ func schemaFor(f MessageFormat, settings validationSettings) elementRule {
 		payment.children[1] = required(leaf("PmtMtd", oneOf("TRF")))
 		reqDate := leaf("ReqdExctnDt", dueDateCheck)
 		if f.wrappedExecutionDate() {
-			reqDate = node("ReqdExctnDt", required(leaf("Dt", dueDateCheck)))
+			if sepa {
+				reqDate = node("ReqdExctnDt", required(leaf("Dt", dueDateCheck)))
+			} else {
+				reqDate = choice("ReqdExctnDt", leaf("Dt", dueDateCheck), leaf("DtTm", isoDateTime))
+			}
 		}
 		txType := node("PmtTpInf", optional(svc))
 		if !legacy {
@@ -308,11 +322,19 @@ func postalRules(f MessageFormat, strict bool) elementRule {
 		if f.allowsUETRAndFloor() {
 			fields = append(fields, optional(leaf("Flr", textLength(70))))
 		}
-		fields = append(fields, optional(leaf("PstCd", textLength(16))), optional(leaf("TwnNm", textLength(35))))
+		townCheck := textLength(35)
+		if strict {
+			townCheck = nonBlankTextLength(35)
+		}
+		fields = append(fields, optional(leaf("PstCd", textLength(16))), optional(leaf("TwnNm", townCheck)))
 	}
 	fields = append(fields, optional(leaf("Ctry", func(s string) bool { return len(s) == 2 && allBytes(s, asciiUpper) })),
 		repeated(leaf("AdrLine", textLength(70)), 0, maxLines))
-	return node("PstlAdr", fields...)
+	addr := node("PstlAdr", fields...)
+	if strict {
+		addr = role(addr, postalAddressStrict)
+	}
+	return addr
 }
 
 type schemaValidator struct {
@@ -320,6 +342,7 @@ type schemaValidator struct {
 	namespace              string
 	limits                 Limits
 	paymentPolicy          bool
+	debitScheme            string
 	payments, transactions int
 	violations             []ValidationError
 	err                    *Error
@@ -474,6 +497,7 @@ func (v *schemaValidator) element(start xml.StartElement, rule elementRule, path
 	v.attributes(start, rule, path)
 	var content strings.Builder
 	index, repeats, children := 0, 0, 0
+	var hasStructuredAddr, hasTownName, hasCountry, hasAdrLine bool
 	for !v.stop() {
 		token, ok := v.token(path)
 		if !ok {
@@ -515,6 +539,19 @@ func (v *schemaValidator) element(start xml.StartElement, rule elementRule, path
 				return totals
 			}
 			child := rule.children[index].element
+			if rule.total == postalAddressStrict {
+				switch child.name {
+				case "StrtNm", "BldgNb", "Flr", "PstCd":
+					hasStructuredAddr = true
+				case "TwnNm":
+					hasStructuredAddr = true
+					hasTownName = true
+				case "Ctry":
+					hasCountry = true
+				case "AdrLine":
+					hasAdrLine = true
+				}
+			}
 			totals.merge(v.element(t, child, path+"/"+child.name))
 			repeats++
 			children++
@@ -529,6 +566,10 @@ func (v *schemaValidator) element(start xml.StartElement, rule elementRule, path
 			}
 			if rule.requireChoice && children == 0 {
 				v.fail(path, "element.required", "a child is required")
+				return totals
+			}
+			if rule.total == postalAddressStrict && (hasStructuredAddr || !hasAdrLine) && (!hasTownName || !hasCountry) {
+				v.fail(path, "epc.address", "strict EPC addresses require non-blank TwnNm and Ctry unless using unstructured AdrLine")
 				return totals
 			}
 			return v.complete(rule, path, content.String(), totals)
@@ -556,6 +597,12 @@ func (v *schemaValidator) complete(rule elementRule, path, text string, totals s
 		totals.actualSum, _ = scaledDecimal(text, 5)
 	case transactionCount:
 		totals.actualCount = 1
+	case debitScheme:
+		if v.debitScheme == "" {
+			v.debitScheme = text
+		} else if v.debitScheme != text {
+			v.fail(path, "epc.scheme", "strict EPC direct debit messages must use one local instrument scheme")
+		}
 	case paymentTotal, documentTotal:
 		headerPath := path
 		if rule.total == documentTotal {
@@ -659,16 +706,30 @@ func isoDate(s string) bool {
 	return err == nil
 }
 
+func nonBlankTextLength(max int) fieldCheck {
+	checkLen := textLength(max)
+	return func(s string) bool {
+		return checkLen(s) && strings.TrimSpace(s) != ""
+	}
+}
+
 func isoDateTime(s string) bool {
 	if len(s) < 19 || s[10] != 'T' || s[13] != ':' || s[16] != ':' || !isoDate(s[:10]) ||
-		!allBytes(s[11:13], asciiDigit) || !allBytes(s[14:16], asciiDigit) || !allBytes(s[17:19], asciiDigit) ||
-		number(s[11:13]) > 23 || number(s[14:16]) > 59 || number(s[17:19]) > 59 {
+		!allBytes(s[11:13], asciiDigit) || !allBytes(s[14:16], asciiDigit) || !allBytes(s[17:19], asciiDigit) {
+		return false
+	}
+	hour, minute, second := number(s[11:13]), number(s[14:16]), number(s[17:19])
+	endOfDay := hour == 24 && minute == 0 && second == 0
+	if !endOfDay && (hour > 23 || minute > 59 || second > 59) {
 		return false
 	}
 	zone := s[19:]
 	if strings.HasPrefix(zone, ".") {
 		i := 1
 		for i < len(zone) && asciiDigit(zone[i]) {
+			if endOfDay && zone[i] != '0' {
+				return false
+			}
 			i++
 		}
 		if i == 1 {

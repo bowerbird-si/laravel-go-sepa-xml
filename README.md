@@ -1,12 +1,12 @@
 # laravel-go-sepa-xml
 
 <!-- kit:badges -->
-[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-sepa-xml/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-sepa-xml/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![Go reference](https://img.shields.io/badge/pkg.go.dev-reference-blue?style=flat&logo=go)](https://pkg.go.dev/github.com/bowerbird-si/laravel-go-sepa-xml) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://oss.bowerbird.si/go-sepa-xml/) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2085%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/bowerbird-si/laravel-go-sepa-xml/ci.yml?branch=main&style=flat&logo=githubactions&logoColor=white&label=CI)](https://github.com/bowerbird-si/laravel-go-sepa-xml/actions/workflows/ci.yml) [![status: alpha](https://img.shields.io/badge/status-alpha-orange?style=flat)](#status-and-licence) [![Go reference](https://img.shields.io/badge/pkg.go.dev-reference-blue?style=flat&logo=go)](https://pkg.go.dev/github.com/bowerbird-si/laravel-go-sepa-xml) [![docs](https://img.shields.io/badge/docs-guide-blue?style=flat&logo=readthedocs)](https://oss.bowerbird.si/go-sepa-xml/) [![PHP parity: full](https://img.shields.io/badge/parity-full%20%C2%B7%2085%20fixtures-brightgreen?style=flat&logo=php)](#php-parity) [![Go 1.27](https://img.shields.io/badge/Go-1.27-blue?style=flat&logo=go)](#compatibility) [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue?style=flat)](LICENSE) [![Discord](https://img.shields.io/badge/community-Discord-5865F2?style=flat&logo=discord)](https://bowerbird.si/community)
 <!-- /kit:badges -->
 
 Independent Go implementation of the behaviour of [`digitick/sepa-xml`](https://github.com/php-sepa-xml/php-sepa-xml): generate ISO 20022 SEPA XML credit transfer (`pain.001`) and direct debit (`pain.008`) files in pure Go, with an optional Laravel for Go adapter.
 
-The root `sepaxml` package uses only the Go standard library and produces UTF-8 XML tested against 85 synthetic fixtures recorded from PHP `digitick/sepa-xml` 3.2.0. The `laravelsepaxml` subpackage integrates defaults and XML download responses into `go.laravel.com` v0.3.
+The root `sepaxml` package uses only the Go standard library and produces UTF-8 XML tested against 85 synthetic fixtures recorded from PHP `digitick/sepa-xml` 3.2.0. The `laravelsepaxml` subpackage integrates defaults and XML download responses into `go.laravel.com` v0.4.0.
 
 ## Quick start
 

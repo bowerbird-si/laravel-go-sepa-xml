@@ -54,14 +54,14 @@ Every file builder, direct serializer, and schema validator enforces bounded `Li
 - `Date` rejects impossible calendar dates (no silent rollover).
 - Explicit empty-string BICs (`String("")`) fail with `ErrInvalidArgument` rather than emitting `<BIC/>` or `<BICFI/>`.
 - Unsupported `pain` formats outside the 23-format catalogue fail with `ErrUnsupportedFormat` at render and validation time.
-- Variant-incompatible combinations (such as `<LclInstrm>` on SCT variants 2/3, or missing BIC on BIC-only variant 2 schemas without the omit flag) fail with `ErrSchemaIncompatible`.
+- Variant-incompatible combinations (such as `<LclInstrm>` on SCT variants 2/3, missing BIC on BIC-only variant 2 schemas without the omit flag, or strict EPC `pain.008` files using `COR1` or mixing `CORE` and `B2B` schemes) fail validation (`ErrSchemaIncompatible` or `ValidationError`). Strict EPC requires a non-blank `<TwnNm>` and a valid `<Ctry>` unless the address contains only `<AdrLine>` elements and an optional `<Ctry>`.
 - Financial identifiers are never silently truncated.
 
 ### 3.6 Privacy in error messages and Laravel integration hardening
 - `*Error` and `ValidationError` messages report only field names, payment/transaction indices, and rule identifiers—never raw IBANs, BICs, creditor IDs, names, or amounts.
 - `laravelsepaxml.Package.Register` validates configured formats, limits, and default initiating-party strings at application startup.
 - `laravelsepaxml.DownloadResponse` validates/sanitizes the download filename against CR/LF, quotes, spaces, control characters, and path separators, and sets `Content-Type: application/xml; charset=utf-8`, `X-Content-Type-Options: nosniff`, and `Cache-Control: private, no-store`.
-- Note: on 32-bit `GOARCH=386`, the root `sepaxml` core builds and passes all tests; `laravelsepaxml` is excluded from `test-386` because `go.laravel.com@v0.3.0/pagination` uses a 64-bit integer constant that overflows `int` on 386.
+- Note: on 32-bit `GOARCH=386`, the root `sepaxml` core builds and passes all tests; `laravelsepaxml` is excluded from `test-386` because `go.laravel.com@v0.4.0/pagination` uses a 64-bit integer constant that overflows `int` on 386.
 
 ### 3.7 Fuzz targets
 The test suite includes Go native fuzz targets (`fuzz_test.go`) with committed seed corpora under `testdata/fuzz/`:

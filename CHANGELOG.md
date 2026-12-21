@@ -6,6 +6,17 @@ versioning rules: while the version is `0.x`, a minor release may break, a patch
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-22
+
+### Fixed
+
+- In base ISO 20022 validation mode, allow `<PmtInf><CtrlSum>` to be omitted and accept `<ReqdExctnDt><DtTm>` on `pain.001.001.08+` (closes #3).
+- In strict EPC validation mode, require `<TwnNm>` and `<Ctry>` when a structured `<PstlAdr>` is present and restrict `pain.008` files to a single local instrument scheme (`CORE` or `B2B`, disallowing `COR1` and mixed schemes).
+
+### Changed
+
+- Upgraded the package kit to v0.3.31 and added community support links (`SUPPORT.md` and README badge).
+
 ## [0.2.0] - 2026-12-17
 
 Requires `go.laravel.com` v0.4.0 (was v0.3.0).
