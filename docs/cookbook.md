@@ -180,7 +180,7 @@ return file.RenderXML()
 
 **Goal:** Register `laravelsepaxml.Package` once and return a generated SEPA XML file as a hardened download response from an HTTP route.
 
-**Setup:** Requires `go.laravel.com` v0.3.0 and `github.com/bowerbird-si/laravel-go-sepa-xml/laravelsepaxml`.
+**Setup:** Requires `go.laravel.com` v0.7.0 and `github.com/bowerbird-si/laravel-go-sepa-xml/laravelsepaxml`.
 
 ```go
 package routes

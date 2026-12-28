@@ -6,7 +6,7 @@
 
 Independent Go implementation of the behaviour of [`digitick/sepa-xml`](https://github.com/php-sepa-xml/php-sepa-xml): generate ISO 20022 SEPA XML credit transfer (`pain.001`) and direct debit (`pain.008`) files in pure Go, with an optional Laravel for Go adapter.
 
-The root `sepaxml` package uses only the Go standard library and produces UTF-8 XML tested against 85 synthetic fixtures recorded from PHP `digitick/sepa-xml` 3.2.0. The `laravelsepaxml` subpackage integrates defaults and XML download responses into `go.laravel.com` v0.4.0.
+The root `sepaxml` package uses only the Go standard library and produces UTF-8 XML tested against 85 synthetic fixtures recorded from PHP `digitick/sepa-xml` 3.2.0. The `laravelsepaxml` subpackage integrates defaults and XML download responses into `go.laravel.com` v0.7.0.
 
 ## Quick start
 
@@ -116,7 +116,7 @@ Import `github.com/bowerbird-si/laravel-go-sepa-xml` (`package sepaxml`) for fra
 <!-- kit:compatibility -->
 | Module | Framework | Lowest supported | Latest tested | Go |
 | --- | --- | --- | --- | --- |
-| `github.com/bowerbird-si/laravel-go-sepa-xml` | `go.laravel.com` v0.4.0 | v0.4.0 | v0.4.0 | 1.27 |
+| `github.com/bowerbird-si/laravel-go-sepa-xml` | `go.laravel.com` v0.7.0 | v0.7.0 | v0.7.0 | 1.27 |
 <!-- /kit:compatibility -->
 
 <!-- kit:counts -->

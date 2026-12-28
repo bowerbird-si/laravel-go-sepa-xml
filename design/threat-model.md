@@ -61,7 +61,7 @@ Every file builder, direct serializer, and schema validator enforces bounded `Li
 - `*Error` and `ValidationError` messages report only field names, payment/transaction indices, and rule identifiers—never raw IBANs, BICs, creditor IDs, names, or amounts.
 - `laravelsepaxml.Package.Register` validates configured formats, limits, and default initiating-party strings at application startup.
 - `laravelsepaxml.DownloadResponse` validates/sanitizes the download filename against CR/LF, quotes, spaces, control characters, and path separators, and sets `Content-Type: application/xml; charset=utf-8`, `X-Content-Type-Options: nosniff`, and `Cache-Control: private, no-store`.
-- Note: on 32-bit `GOARCH=386`, the root `sepaxml` core builds and passes all tests; `laravelsepaxml` is excluded from `test-386` because `go.laravel.com@v0.4.0/pagination` uses a 64-bit integer constant that overflows `int` on 386.
+- Note: on 32-bit `GOARCH=386`, the root `sepaxml` core builds and passes all tests; `laravelsepaxml` is excluded from `test-386` because `go.laravel.com@v0.7.0/pagination` uses a 64-bit integer constant that overflows `int` on 386.
 
 ### 3.7 Fuzz targets
 The test suite includes Go native fuzz targets (`fuzz_test.go`) with committed seed corpora under `testdata/fuzz/`:
